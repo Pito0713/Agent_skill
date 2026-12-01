@@ -218,3 +218,10 @@
 - 修正：v0.1 就把各管道命中次數、Worker、播放器 API、字幕檔 XHR 收進面板的「複製診斷資訊」。使用者貼一次就證實 manifest 不經任何 JS 管道，但字幕檔走主執行緒 XHR、播放器 API 可用 → v0.2 改路線，一次成功。
 - 規則：**改造無法自行實測的第三方頁面時，第一版就要附一鍵匯出的診斷，把所有候選管道「有沒有看到資料」都量出來**；拿到診斷才決定路線，不要依推測連改多版。
 - 下沉：不能——架構：每個目標網站的候選管道都不同，沒有共用的攔截框架；script／test：本機無法重現對方的登入環境，只能靠使用者回傳診斷。可沿用 ~/tools/netflix-dualsub 的 `diag` + popup 複製模式當範本
+
+## 2026-11-30 CLT 升到 macOS 27.2 SDK 後，SwiftUI 專案 `swift build` 全面失敗
+- 情境：Floating 加完功能要 build，`swift build`（預設 swiftbuild 與 `--build-system native` 都試過）在沒動過的檔案報 `external macro implementation type 'SwiftUIMacros.StateMacro' could not be found ... plugin for module 'SwiftUIMacros' not found`。11/24 還能 build，期間 CLT 被更新（同 2026-11-27 那條的 27.2 升級）。
+- 錯誤/風險：27.2 SDK 的 `@State` 改成 macro，但 Command Line Tools 只附 `libObservationMacros`／`libSwiftMacros`，沒有 SwiftUIMacros 外掛 → 只要有 `@State` 就編不過；在 Claude Code sandbox 內還會再疊一層 nested sandbox 失敗，容易誤判成權限問題。
+- 修正：安裝完整 Xcode，`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`；build 在 sandbox 外跑。
+- 規則：**SwiftUI 專案出現 `plugin for module 'SwiftUIMacros' not found`，先看 `xcode-select -p` 是不是 CLT**；是的話直接請使用者裝 Xcode，不要在 build system 旗標上繞。
+- 下沉：script——build.sh 開頭檢查 `xcode-select -p` 含 `CommandLineTools` 且 `xcrun --show-sdk-version` 主版本 ≥ 27 時 `exit 1`，提示裝 Xcode 並執行 `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`（尚未做）。架構做不到：缺 SwiftUIMacros 外掛是 Apple 工具鏈的發行內容，專案程式碼結構消除不了（不可能不用 `@State`），只能在 build 入口擋
