@@ -1035,3 +1035,17 @@ L1 原地跑（會吃到其他 session 未 commit 的變更）；參數化 skill
 5. T4：`coding-workflow-core` Phase 4 改為「實際執行主要 flow 並貼輸出；跑不起來明說原因」（常駐 +126 bytes）
 6. T5：`pre-commit-audit.sh` 新增延後註解**警告級**提醒（不擋、下游同樣生效），`coding-standards.md` 補「agent 不得以 TODO 代替完成」；觀察兩週至 2026-12-06 再決定是否升攔截
 7. 下沉欄填 `script` / `test` / `cop` 須寫「為什麼前面的層做不到」（使用者 2026-11-23 裁決，與 §3b 一致；不回補）
+
+---
+
+## ADR-034：全域加「English check」溝通規則（2026-12-03）
+
+**背景**：使用者（母語繁中）開始用英文下 prompt 練習英文，選擇「每次回覆結尾都校正」。原本只存在單機 Claude 記憶，換資料夾 / 換電腦 / 換 harness 都不生效。
+
+**決策**：三份全域入口都加同一條規則——`CLAUDE.global.md` 鐵律第 4 條、`AGENTS.md` / `GEMINI.md` 溝通規範各一條。內容：英文 prompt → 正常回答後附 English check（wrong → right + 原因，結尾「✅ Natural version:」改寫；無錯一行帶過；中文 prompt 不做；簡單英文、簡短）。
+
+**否決的選項**：只放 Claude 記憶（不跨機器 / harness）；做成 skill（需每次觸發，無法保證每則回覆都做）。
+
+**追加（同日，使用者裁決）**：有錯時把該次 check 追加到 `~/AG_knowledge/knowledge/personal/english-mistakes.md`（單一 running log；無錯不寫；不自動 commit；目錄不存在就略過，避免其他電腦報錯）。否決「每則都記」（雜訊）與「每日一檔」（碎檔）。
+
+**成本**：三份常駐檔各 +1 行。

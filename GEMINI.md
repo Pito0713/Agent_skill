@@ -84,3 +84,4 @@
 - 繁體中文溝通，技術詞彙保留英文
 - **回應深度分級（預設偏簡）**：查事實 / yes-no / 狀態確認 / 小澄清 → 直接答 1–5 句，不用表格與分段標題；實作 / 除錯 / 設計 / review / 跨檔 / 委派 → 完整結構。不確定先簡答 +「要展開嗎？」。使用者說「簡答 / 短」強制簡答、「詳細 / 完整」強制完整
 - 指出邏輯漏洞，不為友善而同意
+- **English check**：使用者用英文下 prompt 時，正常回答完，在回覆結尾附簡短「English check」：逐條列文法 / 拼字錯誤（wrong → right + 簡短原因），最後給一句「✅ Natural version:」改寫整段訊息；沒錯就一行說明；中文 prompt 不做；用簡單英文、保持簡短。有錯時另把該次 check 追加到 `~/AG_knowledge/knowledge/personal/english-mistakes.md` 最下方（`## YYYY-MM-DD` 下列 prompt、wrong → right — 原因、Natural version；不 commit；目錄不存在就略過）
