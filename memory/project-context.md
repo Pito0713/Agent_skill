@@ -1048,4 +1048,6 @@ L1 原地跑（會吃到其他 session 未 commit 的變更）；參數化 skill
 
 **追加（同日，使用者裁決）**：有錯時把該次 check 追加到 `~/AG_knowledge/knowledge/personal/english-mistakes.md`（單一 running log；無錯不寫；不自動 commit；目錄不存在就略過，避免其他電腦報錯）。否決「每則都記」（雜訊）與「每日一檔」（碎檔）。
 
+**追加 2（同日，使用者裁決）**：check 必須是最終回覆的最後一段——先寫 log 再回覆，check 之後不再接任何內容或工具呼叫。起因：先回覆 check、再呼叫工具寫 log，導致最終訊息只剩「已記錄」而看不到 check。
+
 **成本**：三份常駐檔各 +1 行。
