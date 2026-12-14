@@ -97,6 +97,11 @@ commit_at "$skew" "2026-11-01T09:00:00"; commit_at "$skew" "2026-11-10T09:00:00"
 commit_at "$skew" "2026-10-01T09:00:00"; commit_at "$skew" "2026-11-12T09:00:00"   # 時鐘倒退的 commit 夾在中間
 write2 skew "$(printf '# s\n\n> 路徑：%s\n> 最後更新：2026-11-05 10:00\n> 狀態：🟢 順暢\n' "$skew")"
 
+sameminute="$SANDBOX/repos/sameminute"; git init -q -b main "$sameminute"
+commit_at "$sameminute" "2026-11-05T09:59:59"; commit_at "$sameminute" "2026-11-05T10:00:00"; commit_at "$sameminute" "2026-11-05T10:00:59"
+commit_at "$sameminute" "2026-11-05T10:01:00"; commit_at "$sameminute" "2026-11-06T09:00:00"
+write2 sameminute "$(printf '# sm\n\n> 路徑：%s\n> 最後更新：2026-11-05 10:00\n> 狀態：🟢 順暢\n' "$sameminute")"
+
 write2 emptyfields "$(printf '# e\n\n> 路徑：\n> 最後更新：2026-11-05 10:00\n> 狀態：\n\n## 當前焦點\n\nx\n')"
 write2 badtime "$(printf '# b\n\n> 路徑：%s\n> 最後更新：未知\n> 狀態：🟢 順暢\n' "$dateonly")"
 write2 realblock "$(printf '# r\n\n> 路徑：%s\n> 最後更新：2026-11-05 10:00\n> 狀態：🟢 順暢\n\n## 卡住的點\n\n無法連線到 staging DB，等 VPN\n' "$dateonly")"
@@ -111,12 +116,13 @@ check "只有日期的最後更新 = 當天 00:00（跟執行時間無關）" "$
 check "落後數算所有本機分支（不只目前所在分支）" "$(cell multi 4)" 2
 check "反引號包住的路徑照樣解析（不誤判 STALE）" "$(cell multi 5)" main
 check "時鐘倒退的 commit 不會讓計數提早停止" "$(cell skew 4)" 3
+check "跟交接同一分鐘的 commit 不算落後（10:00:00、10:00:59 不算，10:01 起算）" "$(cell sameminute 4)" 2
 check "路徑欄留空 → STALE，不吃到下一行" "$(cell emptyfields 4)" STALE
 check "狀態欄留空 → 顯示 —，不吃到下一行" "$(cell emptyfields 2)" "—"
 check "最後更新解析不了 → 落後顯示 ?" "$(cell badtime 4)" "?"
 check "「無法連線…」是真的 Blocker" "$(cell realblock 8 | tr -d ' |')" "有"
 check "單一 latest.md 壞掉 → 整體仍 exit 0" "$RC" 0
-check "壞掉的那列標成讀取失敗、其他列照常" "$(row broken | grep -c '讀取失敗'):$(grep -c '^| [a-z]' <<<"$OUT")" "1:8"
+check "壞掉的那列標成讀取失敗、其他列照常" "$(row broken | grep -c '讀取失敗'):$(grep -c '^| [a-z]' <<<"$OUT")" "1:9"
 [[ ! -e "$SANDBOX/PWNED" ]] && pass "路徑指向的 repo 設了 fsmonitor 也不會被執行" || fail "路徑指向的 repo 設了 fsmonitor 也不會被執行"
 # realblock 只有 Blocker（狀態 🟢、落後 2）：名單有它才證明 Blocker 這條判斷真的在作用
 check "只有 Blocker 的專案也列入需要展開" "$(tail -n 1 <<<"$OUT" | grep -c 'realblock')" 1

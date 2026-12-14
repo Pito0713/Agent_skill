@@ -18,7 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
@@ -64,7 +64,9 @@ def git(repo: Path, *arguments: str) -> Optional[str]:
 
 
 def parse_updated(updated: Optional[str]) -> Optional[float]:
-    """「最後更新」→ epoch 秒（本機時區）。只有日期視為當天 00:00；格式不合 → None（顯示 ?）。"""
+    """「最後更新」→ 落後計數的起點 epoch 秒（本機時區）。格式不合 → None（顯示 ?）。
+    有時間（HH:mm）→ 下一分鐘的 00 秒：交接檔只精確到分鐘，同一分鐘內的 commit 多半是交接當下
+    寫入的那批（含交接 commit 本身），算成「落後」是誤報。只有日期 → 當天 00:00。"""
     match = UPDATED_PATTERN.match(updated or "")
     if not match:
         return None
@@ -72,11 +74,13 @@ def parse_updated(updated: Optional[str]) -> Optional[float]:
         moment = datetime.strptime(f"{match.group(1)} {match.group(2) or '00:00'}", "%Y-%m-%d %H:%M")
     except ValueError:
         return None
+    if match.group(2):
+        moment += timedelta(minutes=1)
     return moment.astimezone().timestamp()
 
 
 def count_commits_since(repo: Path, since_epoch: float) -> Optional[int]:
-    """所有本機分支上 committer date ≥ 交接時間的 commit 數。自己數，不用 --since：
+    """所有本機分支上 committer date ≥ 起點（見 parse_updated）的 commit 數。自己數，不用 --since：
     git 遇到時間倒退的 commit 會提早停止走訪；只看本機分支，不把別人 push 的 commit 算進來。"""
     output = git(repo, "log", "--branches", "--format=%ct")
     if output is None:
