@@ -237,5 +237,6 @@ description: 將 GitHub 原始 workflow/prompt 文件轉換為本專案標準 sk
 → 詢問：A. 修 bug（debug-flow）B. 審查品質（code-review，含 Phase 1.5 過度設計掃描）
   C. 新增功能（new-feature）D. 連「要改什麼」都還不確定，想先把未知攤開
   （unknown-matrix-navigation：盲點掃描 / 極端原型 / 訪談）
+→ 請求已指明對象與目標（如「優化這個函式的錯誤訊息」「讓這段查詢更快」）→ 不算模糊，直接做，不反問。
 → 使用者答不出 A–C 是哪個，本身就是 D 的訊號——別逼他從 A–C 硬選一個。
 → 例外：「效能優化」「架構優化」問的是概念、選型或 tradeoff（沒指著具體 code）→ mentor-tech；指著具體 code 才照上面 A–D 反問

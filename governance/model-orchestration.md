@@ -7,12 +7,12 @@
 
 ## 1. 指揮官不下場
 
-以下工作**禁止**在主對話直接做，一律委派，主對話只接收結論：
+以下工作規模大到會塞滿主對話 context 時委派，主對話只接收結論。規模小的（讀幾個檔、改一兩檔）直接做：subagent 要重讀 context，小工作的啟動成本會超過收益。
 
 | 工作 | 派給 | 原因 |
 |------|------|------|
 | 掃整個 repo / 找檔案 / 找符號定義 | 唯讀搜尋型 subagent（§2 查對應參數） | 讀取量大，塞爆主對話 context |
-| 需要讀 >3 個檔案的研究 / 理解 | 全工具 subagent | 同上 |
+| 大範圍研究 / 理解（跨多個模組、大量檔案） | 全工具 subagent | 同上 |
 | 網路搜尋 | codex 模式 A（`cli-delegate.md`）或本 harness 的搜尋 subagent | 異質模型 + 不佔主對話 |
 | 批次改檔（>3 檔或重複套用同一 pattern）| 全工具 subagent + 隔離（§2） | 隔離、可整批驗收 |
 | 長 log / 大檔分析 | codex 模式 B 或全工具 subagent | 讀取量大 |
@@ -35,7 +35,7 @@
 | 規劃型 subagent | `subagent_type: "Plan"` | 無專用型，用 worker + 唯讀指示 | 無對應，用 `self` + 明確唯讀指示 |
 | 改 code 的隔離 | `isolation: "worktree"`（一律加） | 雲端 sandbox 天然隔離 | `Workspace: "branch"`（隔離）或 `"share"`（共享）（未驗證） |
 | 逐次指定 model | 可：`model: haiku / sonnet / opus / fable` | 對話中逐次指定**未確認**；session 層可在 `~/.codex/config.toml` 設 `model` 或用 profiles 切換 | CLI 啟動時 `agy --model` 可指定；**工具 payload 塞 `model` 欄位會 Validation Error** |
-| effort / thinking | 無法逐次指定（由 `.claude/agents/*.md` 控制），需更高 effort 改用更強 model | `model_reasoning_effort`: `minimal` / `low` / `medium`（預設）/ `high` / `xhigh`（成本約 3-5 倍） | model 名稱自帶檔位（如 `Gemini 3.1 Pro (High)`），選 model 即選 thinking 檔 |
+| effort / thinking | 可：Agent tool 的 `effort` 參數（`low` / `medium` / `high` / `xhigh` / `max`）；依工具說明，只在使用者或制度文件明確要求時才設，否則沿用預設 | `model_reasoning_effort`: `minimal` / `low` / `medium`（預設）/ `high` / `xhigh`（成本約 3-5 倍） | model 名稱自帶檔位（如 `Gemini 3.1 Pro (High)`），選 model 即選 thinking 檔 |
 
 **派發後的等待紀律（所有 harness 通用）**：背景委派派出後**不要輪詢**——不要空轉 loop、不要用無意義的工具呼叫「原地等」。Claude Code 背景 subagent 完成會自動通知（必要時用 Monitor / ScheduleWakeup 設長間隔 fallback）；Antigravity 派發後直接結束回合交還控制權，或用 `/schedule` 設 TimerCondition；Codex 平行 agent 由 manager 彙整。
 
@@ -109,16 +109,16 @@
 
 ---
 
-## 7. 驗證不自驗
+## 7. 驗證要有客觀證據
 
 | 產出類型 | 驗收方式 | 執行者 |
 |---------|---------|--------|
-| 寫入的檔案 | read-back：重新讀取確認存在且內容完整 | fresh-context subagent 或主對話（若非自己寫的）|
+| 寫入的檔案 | 以寫檔工具的回報為準；結果不明（批次腳本寫檔、工具沒回報內容）時才 read-back | 主對話 |
 | 程式碼 | 測試實跑 / 實際執行，貼輸出 | 編譯器與測試（客觀）、不是 executor 的口頭保證 |
 | 高風險判斷（金流、安全、上線）| 第二意見：codex 模式 C 或冷啟動 subagent | 異質來源 |
 | 高價值生成（重要文件、關鍵設計）| 多答案評審：產 2-3 版，冷啟動 reviewer 選優 | 冷啟動 subagent |
 
-鐵律：**寫的人不驗收自己寫的東西**。主對話寫的 → subagent 驗；subagent 寫的 → 主對話讀 diff 驗（不讀完工報告）。
+原則：**證據要客觀**。subagent 寫的 → 主對話讀 diff 驗（不只讀完工報告）；主對話寫的程式碼 → 以測試輸出為證據，高風險再取第二意見。
 
 ---
 

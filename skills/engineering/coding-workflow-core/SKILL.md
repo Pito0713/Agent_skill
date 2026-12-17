@@ -10,7 +10,7 @@ metadata:
 
 # Coding Workflow — Core
 
-所有實作任務的強制流程，不得跳過。
+實作任務的工作流程。小改動（單檔、意圖明確）可以合併階段直接做；下面的確認點只在條件成立時停下。
 
 ---
 
@@ -52,7 +52,7 @@ bash ~/Agent_skill/bin/detect-stack.sh <專案根目錄>   # 每行一個要載�
 [ ] 確認 edge cases 與限制條件
 ```
 
-**輸出**：用 1-3 句話摘要「我理解的需求是：...」，等待確認。
+**輸出**：用 1-3 句話摘要「我理解的需求是：...」。需求有多種理解、且會導致明顯不同的工作時才停下等確認；否則直接進 Phase 2。
 
 ---
 
@@ -64,7 +64,7 @@ bash ~/Agent_skill/bin/detect-stack.sh <專案根目錄>   # 每行一個要載�
 [ ] 指出潛在風險或需要特別注意的地方
 ```
 
-**輸出**：條列式計畫，等待確認後才進入 Phase 3。
+**輸出**：條列式計畫。涉及破壞性、不可逆、對外（deploy、push、發送）或跨多檔的高風險變更時，等確認後才進入 Phase 3；其他情況列出計畫後直接實作。
 
 ---
 
@@ -87,7 +87,7 @@ bash ~/Agent_skill/bin/detect-stack.sh <專案根目錄>   # 每行一個要載�
 **Checklist before commit**：
 
 ```
-[ ] 無 TypeScript 錯誤（tsc --noEmit）
+[ ] （TypeScript 專案）無型別錯誤（tsc --noEmit）
 [ ] Linter 無錯誤（eslint / ruff）
 [ ] 所有現有測試通過
 [ ] 無 console.log / debug prints

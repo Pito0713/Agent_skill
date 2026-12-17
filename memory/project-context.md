@@ -1051,3 +1051,20 @@ L1 原地跑（會吃到其他 session 未 commit 的變更）；參數化 skill
 **追加 2（同日，使用者裁決）**：check 必須是最終回覆的最後一段——先寫 log 再回覆，check 之後不再接任何內容或工具呼叫。起因：先回覆 check、再呼叫工具寫 log，導致最終訊息只剩「已記錄」而看不到 check。
 
 **成本**：三份常駐檔各 +1 行。
+
+## ADR-035：依 Opus 5.5 官方 prompt-audit 指南鬆綁委派、驗證、確認三類硬規則（2026-12-17）
+
+**背景**：對照 claude-api skill 的 prompt-audit 指南（目標 Opus 5.5）。指南指出新模型照字面執行指令，為舊模型寫的常設委派指令、通用驗證儀式、依類別設的確認關卡會造成過度委派（每個 subagent 重讀 context，成本倍增）、過度驗證、在可逆的例行工作上停下。另發現 model-orchestration.md 稱 Claude Code「effort 無法逐次指定」已過時（Agent tool 已有 `effort` 參數）。
+
+**決策**：
+- 鐵律 1 由「一律委派」改為「委派要划算才派」（大範圍、可拆、只需結論才派）
+- 鐵律 2 由「驗證不自驗 + read-back」改為「驗證要有客觀證據」（測試輸出、高風險第二意見、主對話讀 subagent diff；寫檔工具已回報成功不再 read-back）
+- 鐵律 3 由「出現模糊詞就問」改為「多種理解且導致明顯不同的工作才問」
+- coding-workflow-core Phase 1/2 的「等待確認」改為條件式：只有歧義大或高風險（破壞性、不可逆、對外、跨多檔）才停
+- model-orchestration 適配表 effort 列更正為事實
+
+**保留**：安全底線、重試兩輪就停、git status、交接觸發規則、實跑測試貼輸出。
+
+**未做**：effort 等級設定（使用者層設定，非制度檔）；cost-aware-approval hook 的評估。
+
+**備份**：governance/backups/*.2026-12-17.bak

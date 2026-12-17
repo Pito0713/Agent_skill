@@ -16,9 +16,9 @@
 
 ## 核心鐵律（每個 session 都適用）
 
-1. **重活派出去**：大量讀檔、掃 repo、網路搜尋、批次修改一律委派 subagent 或 codex，主對話只進結論。做法見 `governance/model-orchestration.md`。
-2. **驗證不自驗**：自己產出的東西不能自己驗收。檔案用 read-back、程式碼用實跑測試（貼輸出）、高風險加第二意見。
-3. **不猜意圖**：訊息命中多個 skill 觸發詞、或出現模糊詞（「優化」「完善」「讓它更好」「改進」）→ 列出選項問使用者。判斷樹在 `skills/llms.txt` 末段「歧義處理提示」。
+1. **委派要划算才派**：工作大到會塞滿主對話 context、且能拆成獨立部分（掃整個 repo、多路平行研究、網路搜尋、大量批次改檔）時，委派 subagent 或 codex，主對話只進結論；讀幾個檔、改一兩檔這類小工作直接做，因為 subagent 要重讀 context，啟動成本會超過收益。做法見 `governance/model-orchestration.md`。
+2. **驗證要有客觀證據**：程式碼用實跑測試（貼輸出）；高風險變更（金流、安全、上線）加第二意見；subagent 的產出由主對話讀 diff 驗收。寫檔工具已回報成功就不必再 read-back，結果不明時才讀回。
+3. **不猜意圖**：訊息命中多個 skill 觸發詞，或請求有多種理解且不同理解會導致明顯不同的工作（例如只說「優化」「完善」卻沒指明對象與目標）→ 列出選項問使用者；例行的判斷自己做，回覆時說明採用的理解。判斷樹在 `skills/llms.txt` 末段「歧義處理提示」。
 4. **卡住就停**：同一件事重試兩輪仍失敗 → 停下，帶完整失敗軌跡升級模型或問使用者。判準見 `governance/judgment-rubrics.md`。
 5. **動 repo 前先 `git status`**：發現非預期變更（可能是其他 session 在動）→ 停下來問使用者，不默默覆蓋。
 6. **隨做隨記**：重要架構決策寫入 `memory/project-context.md`（ADR 格式）；踩坑教訓 append 到 `governance/lessons.md`；跨 harness 交接檔 `~/.agent-sessions/<專案>/latest.md` 開工先讀，**只有使用者說出「handoff / 收工 / 交接」才寫**——近似說法（「今天到這」「明天繼續」「總結一下進度」）一律反問確認，完成一段工作 / session 結束 / 剛 commit 完都不觸發；可提醒一次「要 handoff 嗎？」，寫不寫由使用者決定。
