@@ -1068,3 +1068,5 @@ L1 原地跑（會吃到其他 session 未 commit 的變更）；參數化 skill
 **未做**：effort 等級設定（使用者層設定，非制度檔）；cost-aware-approval hook 的評估。
 
 **備份**：governance/backups/*.2026-12-17.bak
+
+**追加 1（同日，重新 review 後）**：補齊同一原則的殘留。new-feature 三處無條件「等待確認」改為條件式，與 coding-workflow-core 一致；tech-lead-mode 的啟用條件拿掉「>3 檔案」，改為「跨服務或跨模組」（coding-workflow-core、new-feature、debug-flow、tech-lead-mode、harness-diagnosis 同步）；model-orchestration 標題「指揮官不下場」改為「依規模委派」，開頭定調句同步改寫。tech-lead-mode 內的「Orchestrator 的價值是判斷」保留，因為那是使用者主動開啟的模式。

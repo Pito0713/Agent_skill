@@ -97,7 +97,7 @@ find ./src -name "*.ts" -o -name "*.tsx" -o -name "*.py" | xargs cat | ~/Agent_s
 
 **Phase 2.5：Tech Lead Mode 判斷（可選）**
 
-根因確認後，若符合 `skills/engineering/tech-lead-mode/SKILL.md` 啟用條件（預估 >3 檔案 / 曾卡關 / 高風險 gate / 易 scope creep），詢問使用者是否切換為 tech-lead-mode 執行 Phase 3（工單化 + 委派 executor + close gate），取代直接修正。不符合條件則略過，直接進入 Phase 3。
+根因確認後，若符合 `skills/engineering/tech-lead-mode/SKILL.md` 啟用條件（跨服務或跨模組 / 曾卡關 / 高風險 gate / 易 scope creep），詢問使用者是否切換為 tech-lead-mode 執行 Phase 3（工單化 + 委派 executor + close gate），取代直接修正。不符合條件則略過，直接進入 Phase 3。
 
 ---
 

@@ -40,7 +40,7 @@ metadata:
 [ ] 確認 edge cases 與限制條件
 ```
 
-**輸出**：「我理解的需求是：[摘要]，涉及 [模組清單]」→ 等待確認
+**輸出**：「我理解的需求是：[摘要]，涉及 [模組清單]」。需求有多種理解、且會導致明顯不同的工作時才停下等確認；否則直接往下做
 
 ---
 
@@ -60,7 +60,7 @@ metadata:
 [ ] 確認錯誤回應格式
 ```
 
-**輸出**：API spec 草稿 → 等待確認後進入 Phase 3
+**輸出**：API spec 草稿。對外公開或會破壞既有呼叫端的 API 變更 → 等確認後進入 Phase 3；其他直接進入
 
 ---
 
@@ -84,13 +84,13 @@ Python → agents/02-language-specialists/python-expert.md（Python 專案）
 5. 串接與整合
 ```
 
-**輸出**：條列式實作計畫 + 檔案清單 → 等待確認後開始實作
+**輸出**：條列式實作計畫 + 檔案清單。涉及破壞性、不可逆、對外（deploy、push、發送）或跨多檔的高風險變更 → 等確認後開始實作；其他列出計畫後直接實作
 
 ---
 
 **Phase 3.5：Tech Lead Mode 判斷（可選）**
 
-若符合 `skills/engineering/tech-lead-mode/SKILL.md` 啟用條件（預估 >3 檔案 / 曾卡關 / 高風險 / 易 scope creep），詢問使用者是否切換為 tech-lead-mode 執行 Phase 4（工單化 + 委派 executor + close gate），取代直接實作。不符合條件則略過，直接進入 Phase 4。
+若符合 `skills/engineering/tech-lead-mode/SKILL.md` 啟用條件（跨服務或跨模組 / 曾卡關 / 高風險 / 易 scope creep），詢問使用者是否切換為 tech-lead-mode 執行 Phase 4（工單化 + 委派 executor + close gate），取代直接實作。不符合條件則略過，直接進入 Phase 4。
 
 ---
 
@@ -221,9 +221,9 @@ codex 驗證：[通過 / 發現 N 個問題已修正 / 未啟用]
 ## ✅ 正確做法 / ❌ 常見錯誤
 
 ```
-✅ Phase 1 先輸出需求摘要並等待確認，再進入實作
+✅ Phase 1 先輸出需求摘要；需求有歧義時等確認再實作
 ✅ 實作順序：Types/Schema → 核心邏輯 → API 層 → UI 層（由內而外）
-✅ 每個 Phase 輸出後等待使用者確認，不連續跳 Phase
+✅ 每個 Phase 都有輸出，高風險或有歧義的節點才停下等確認
 ✅ 每個檔案完成後跑 tsc --noEmit + linter，不留到最後一起修
 
 ❌ 跳過 Phase 1 直接開始寫 code（導致實作完才發現需求理解有誤）

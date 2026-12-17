@@ -38,7 +38,7 @@
 **修法**
 1. 錨點外置：每個 Phase 的輸出第一行必須複述原始目標（一句話），不靠模型記憶。
 2. 讀檔上限：連續讀超過 5 個檔案還沒輸出計畫 → 強制停下，先輸出目前理解 + 計畫草稿。
-3. 符合「>3 檔案 / 曾卡關 / 高風險 / 易 scope creep」任一 → 走 `skills/engineering/tech-lead-mode/SKILL.md`：done definition 寫在工單裡，close gate 讀 diff 不讀報告。
+3. 符合「跨服務或跨模組 / 曾卡關 / 高風險 / 易 scope creep」任一 → 走 `skills/engineering/tech-lead-mode/SKILL.md`：done definition 寫在工單裡，close gate 讀 diff 不讀報告。
 4. 委派一律帶「派工三件套」（目標與動機 / 驗收條件 / 回報格式），見 `governance/model-orchestration.md` 第 3 節。
 
 ---

@@ -1,11 +1,11 @@
 # 模型調度守則（C）
 
-> 主對話的模型是指揮官。指揮官的價值是判斷，不是打字。
+> 主對話負責判斷與整合；大到會塞滿 context、可拆開的工作才委派，小工作直接做。
 > 依據見 `governance/harness-diagnosis.md`。派工 prompt 直接套 `governance/delegation-templates.md`。
 
 ---
 
-## 1. 指揮官不下場
+## 1. 依規模委派
 
 以下工作規模大到會塞滿主對話 context 時委派，主對話只接收結論。規模小的（讀幾個檔、改一兩檔）直接做：subagent 要重讀 context，小工作的啟動成本會超過收益。
 
