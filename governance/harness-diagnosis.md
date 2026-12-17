@@ -37,7 +37,7 @@
 
 **修法**
 1. 錨點外置：每個 Phase 的輸出第一行必須複述原始目標（一句話），不靠模型記憶。
-2. 讀檔上限：連續讀超過 5 個檔案還沒輸出計畫 → 強制停下，先輸出目前理解 + 計畫草稿。
+2. 讀檔前確定要回答的問題，證據足夠就開始執行。調查範圍擴大時說明目前理解與下一步。
 3. 符合「跨服務或跨模組 / 曾卡關 / 高風險 / 易 scope creep」任一 → 走 `skills/engineering/tech-lead-mode/SKILL.md`：done definition 寫在工單裡，close gate 讀 diff 不讀報告。
 4. 委派一律帶「派工三件套」（目標與動機 / 驗收條件 / 回報格式），見 `governance/model-orchestration.md` 第 3 節。
 
@@ -64,7 +64,7 @@
 
 | 問題 | 修法 |
 |------|------|
-| 多 session 並行互相覆寫（使用者常態）| 動 repo 前 `git status`，非預期變更停下來問（lessons 2026-07-03）|
+| 多 session 並行互相覆寫（使用者常態）| 動 repo 前 `git status`，保留無關變更，有覆蓋風險或歸屬不明才停問（lessons 2026-07-03）|
 | 背景 subagent 派出後空轉輪詢，白燒 context | 派發後不輪詢，等完成通知（model-orchestration §2 等待紀律）|
 | CLAUDE.md 路由表有「長回來」的重力 | 新 skill 只進 `skills/llms.txt`，禁往路由表加列（maintenance-protocol 🔴）|
 
@@ -72,8 +72,8 @@
 
 | 問題 | 修法 |
 |------|------|
-| AGENTS.md 逐層合併上限 32KiB，超過**靜默截斷**（最漏 token）| 全域與專案層索引都保持薄；長內容進正本、索引放指標 |
-| 8 個平行 worker 沒有 close gate 就各自發散（最易失焦）| manager 收攏時逐 worker 對驗收條件打勾，照派工三件套（model-orchestration §3）|
+| 專案指令合併超過 `project_doc_max_bytes`（預設 32 KiB）可能截斷| 全域與專案層索引都保持薄；長內容進正本、索引放指標 |
+| 平行 worker 沒有共同驗收條件就各自發散（最易失焦）| manager 收攏時逐 worker 對驗收條件打勾，照派工三件套（model-orchestration §3）|
 | 全域 AGENTS.md 沒接線 = 制度靜默未載入（2026-07-07 前即如此；最易出錯）| 開工自檢 `ls -l ~/.codex/AGENTS.md` 應指向 `~/Agent_skill/AGENTS.md`；自動 Memories 保持關閉 |
 
 ### Antigravity / agy 獨有

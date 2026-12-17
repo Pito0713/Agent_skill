@@ -4,7 +4,7 @@
 # 用法：bash bin/inject-codex.sh [--preflight|--install|--all]
 #
 # 與 Claude 的差異（刻意保留，不要「統一」掉）：
-#   - Codex 沒有 `@` 常駐語法，AGENTS.md 是整份載入且有 32KiB 上限，因此規範只能寫成
+#   - Codex 沒有 `@` 常駐語法，AGENTS.md 是整份載入且受 project_doc_max_bytes（預設 32 KiB）限制，因此規範只能寫成
 #     **文字要求**（軟性），強制力弱於 Claude 的 @ 常駐。此不對等已記入 ADR-013。
 #   - .codex/hooks.json 不分發：hook 契約未穩定，避免覆蓋下游設定。
 

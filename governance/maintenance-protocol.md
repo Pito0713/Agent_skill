@@ -123,7 +123,7 @@
 
 ```bash
 # 1. 大小上限：三份索引各 ≤150 行（超過 = 有人往索引塞正文）；
-#    且各 ≤16KB（Codex 全域+專案層合併上限 32KiB 的安全邊際，超過會被靜默截斷）
+#    且各 ≤16KB（Codex 專案指令合併上限 `project_doc_max_bytes`，預設 32 KiB，超過可能被截斷；此為安全邊際）
 wc -l ~/Agent_skill/CLAUDE.md ~/Agent_skill/CLAUDE.global.md ~/Agent_skill/AGENTS.md ~/Agent_skill/GEMINI.md
 wc -c ~/Agent_skill/AGENTS.md
 

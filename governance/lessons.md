@@ -225,3 +225,10 @@
 - 修正：安裝完整 Xcode，`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`；build 在 sandbox 外跑。
 - 規則：**SwiftUI 專案出現 `plugin for module 'SwiftUIMacros' not found`，先看 `xcode-select -p` 是不是 CLT**；是的話直接請使用者裝 Xcode，不要在 build system 旗標上繞。
 - 下沉：script——build.sh 開頭檢查 `xcode-select -p` 含 `CommandLineTools` 且 `xcrun --show-sdk-version` 主版本 ≥ 27 時 `exit 1`，提示裝 Xcode 並執行 `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`（尚未做）。架構做不到：缺 SwiftUIMacros 外掛是 Apple 工具鏈的發行內容，專案程式碼結構消除不了（不可能不用 `@State`），只能在 build 入口擋
+
+## 2026-12-17 Codex CLI 與 App Server 可能是不同版本
+- 情境：核對 Astra 支援與本機設定。
+- 錯誤/風險：獨立 CLI 為 0.159.0，App Server 已是 0.178.0。只看其中一方會誤判另一方的可用功能。
+- 修正：獨立執行 `codex update`，再以 `codex --version` 與本機 CLI 載入檢查確認。
+- 規則：分開核對 PATH 的 CLI、實際執行程序與模型清單。設定檔與快取不能證明本次推論使用的模型。
+- 下沉：script，兩個客戶端各自安裝更新，無法靠目錄架構保證同步。診斷時可比對 `command -v codex`、`codex --version` 與當前 App Server 的執行檔版本。

@@ -22,13 +22,13 @@
 - 不要貼大段程式碼，不要建議修改方式
 ```
 
-**網路搜尋**改用 codex 模式 A（`skills/engineering/cli-delegate/SKILL.md`），不用 subagent。
+**網路搜尋**依 §1 判斷規模。小範圍直接查，多路獨立研究可用搜尋 subagent 或 codex 模式 A（`skills/engineering/cli-delegate/SKILL.md`）。
 
 ---
 
 ## T2. 實作（新功能 / 修 bug 的執行）
 
-**工具**：全工具 subagent + 隔離，model 選工作馬（§5）。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"` + `isolation: "worktree"`；Codex：worker（雲端 sandbox 天然隔離，`gpt-5.4`）；agy：self + 隔離 workspace（未驗證）
+**工具**：全工具 subagent，選模與隔離見 §2、§5。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"` + `isolation: "worktree"`；Codex：預設繼承主模型，分開寫入範圍或 worktree，有重疊就串行；agy：self + 隔離 workspace（未驗證）
 
 ```
 ## 目標
@@ -57,7 +57,7 @@
 
 ## T3. 重構（行為不變的結構調整）
 
-**工具**：同 T2；機械性 pattern 套用可降機械工（Claude `haiku` / Codex `gpt-5.4-mini` / agy `Gemini 3.5 Flash`）
+**工具**：同 T2；機械性 pattern 套用可降機械工（Claude `haiku` / Codex 依 §5、經使用者核准才調整 / agy `Gemini 3.5 Flash`）
 
 ```
 ## 目標
@@ -84,7 +84,7 @@
 
 ## T4. 研究（理解 codebase / 技術方案調查）
 
-**工具**：全工具 subagent（唯讀任務），model 選工作馬、跨模組複雜推理升複雜推理級（§5 各 harness 欄）。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"`（升 `"opus"`）
+**工具**：全工具 subagent（唯讀任務），選模依 §5 各 harness 欄，Codex 預設繼承。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"`（升 `"opus"`）
 
 ```
 ## 問題

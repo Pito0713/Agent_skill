@@ -92,7 +92,7 @@ bash ~/Agent_skill/bin/detect-stack.sh <專案根目錄>   # 每行一個要載�
 [ ] 所有現有測試通過
 [ ] 無 console.log / debug prints
 [ ] 無 hardcoded values
-[ ] 函式長度 < 50 行
+[ ] 函式單一職責；超過 50 行的函式在回報或 PR 寫一句不拆的理由
 ```
 
 ---

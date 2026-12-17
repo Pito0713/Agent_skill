@@ -179,7 +179,7 @@ bash ~/Agent_skill/inject.sh
 若任一同名 entry 已被其他內容占用，腳本會在寫入前停止；非同名第三方內容保留。
 
 **常駐載入**：Claude 的 managed block 含兩行 `@` 常駐（`rules/coding-standards.md`、
-`rules/security.md`），安全底線不靠模型自覺。Codex 沒有 `@` 語法且 AGENTS.md 有 32KiB 上限，
+`rules/security.md`），安全底線不靠模型自覺。Codex 沒有 `@` 語法且 AGENTS.md 受 `project_doc_max_bytes`（預設 32 KiB）限制，
 只能寫成「開工必讀」的文字要求——**兩者強制力不對等**，已知取捨見 ADR-013。
 
 **舊專案遷移**：v5.x 之前注入的專案，其 `@~/.claude/skills/<category>/<name>.md` 路徑在
@@ -379,7 +379,7 @@ rules      agents  ⏭      codex 交叉驗證
 > 其餘一律改走 native skill discovery——說出觸發詞即可，不需要在 CLAUDE.md 列出。
 > 本 repo 自身的 `CLAUDE.md` 另外常駐 `coding-workflow-core`，那是制度倉庫的特例。
 >
-> Codex 沒有 `@` 語法且 AGENTS.md 有 32KiB 上限，只能寫成「開工必讀」的文字要求，
+> Codex 沒有 `@` 語法且 AGENTS.md 受 `project_doc_max_bytes`（預設 32 KiB）限制，只能寫成「開工必讀」的文字要求，
 > **強制力弱於 Claude**；agy 同理。此不對等為已知取捨，見 ADR-013。
 
 | 類型 | 內容 | 說明 |

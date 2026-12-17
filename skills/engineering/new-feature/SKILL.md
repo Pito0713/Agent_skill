@@ -101,7 +101,7 @@ Python → agents/02-language-specialists/python-expert.md（Python 專案）
 ```
 [ ] 無 TypeScript 錯誤（tsc --noEmit）
 [ ] Linter 無錯誤（eslint / ruff）
-[ ] 函式長度 < 50 行
+[ ] 函式單一職責；超過 50 行的函式在回報或 PR 寫一句不拆的理由
 [ ] 無 console.log / hardcoded values
 [ ] 錯誤處理完整
 ```

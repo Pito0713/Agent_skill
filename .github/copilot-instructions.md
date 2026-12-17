@@ -6,8 +6,8 @@
 
 ## Coding 規範
 
-- 命名揭示意圖，禁止縮寫（url / id / api 除外）
-- 函式 < 50 行，參數 ≤ 3 個
+- 命名揭示意圖，避免含義不明的縮寫，沿用業界、框架與專案清楚的慣例
+- 函式以 50 行、3 個參數內為原則；超過 50 行不拆時寫明理由（正本：`rules/coding-standards.md`）
 - Boolean 用 is / has / can / should 前綴
 - 提前 return 取代巢狀 if
 - catch 不能為空：必須 log + re-throw

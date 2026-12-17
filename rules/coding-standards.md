@@ -15,7 +15,7 @@
 ## 命名規範
 
 - 變數、函式名稱使用**意圖揭示命名**（intention-revealing names）
-- 禁止縮寫，除非是業界公認（`url`、`id`、`api`）
+- 避免含義不明的縮寫。沿用業界公認、框架要求或專案既有且清楚的名稱。
 - Boolean 變數使用 `is`/`has`/`can`/`should` 前綴
 - 函式名稱為動詞開頭：`getUserById`、`parseConfig`、`validateInput`
 - 常數全大寫蛇底線：`MAX_RETRY_COUNT`
@@ -37,8 +37,8 @@ function fetchUserProfile(userId: string) {}
 ## 函式設計
 
 - 單一職責：每個函式只做一件事
-- 長度上限：**50 行**，超過則分解
-- 參數上限：**3 個**，超過改用 options object
+- 以 **50 行內** 為原則。超過時檢查能否按職責拆分，保留較易讀的連貫流程；決定不拆時，在回報或 PR 寫一句理由。
+- 以 **3 個參數內** 為原則。相關選項可合併成 options object，保留框架回呼與既有 API 契約。
 - 避免副作用（side effects），純函式優先
 - 提前 return 取代巢狀 if
 

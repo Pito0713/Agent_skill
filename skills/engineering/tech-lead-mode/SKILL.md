@@ -198,6 +198,8 @@ Round N：
   CLOSE ✅ 結束 / REOPEN 🔁 開 Round N+1（窄工單）/ ESCALATE 🔴 交人類
 ```
 
+**輪數上限**：同一 ticket 已 REOPEN 兩次（第 3 輪 Close Gate 仍不過），一律改判 ESCALATE，附三輪的缺口紀錄交給使用者，不開第 4 輪。
+
 Round 之間不共用「記憶」，只共用 ticket 文件本身——這是刻意設計，避免 context 拉長後模型自己漂移，也讓每一輪都可以獨立驗證。
 
 ---

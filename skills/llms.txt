@@ -193,7 +193,7 @@ description: 將 GitHub 原始 workflow/prompt 文件轉換為本專案標準 sk
 
 ## 歧義處理提示
 
-當使用者訊息同時命中多個 skill 時，列出命中項目並詢問使用者選擇：
+同時命中多個 skill 時，先依目標判斷。互補的流程可合併，只有不同理解會明顯改變工作或成果時才列選項詢問。
 
 常見衝突與判斷樹：
 - 「新增這個畫面的功能」→ new-feature vs ui-design-flow
@@ -207,7 +207,7 @@ description: 將 GitHub 原始 workflow/prompt 文件轉換為本專案標準 sk
 - 「我看不懂 / 為什麼還是錯」
     → 有 error message / stack trace / 測試失敗 → debug-flow
     → 沒有具體錯誤，只是想理解邏輯 → 不進 skill，直接逐步舉例說明（debug-flow Phase 2 有同一套內聯做法）
-    → 兩者都有 → 詢問使用者選擇
+    → 兩者都有 → 先解釋診斷，有無修復需求會改變工作範圍時再問
 - 「跟我解釋 / 可以介紹 / 這原理是什麼 / 為什麼會這樣」（ADR-025：只剩四個專科 mentor）
     → 主題是神經科學、大腦、認知機制、記憶、情緒神經科學 → mentor-neuro
     → 主題是物理、化學、生物基礎原理、科學定律 → mentor-science
