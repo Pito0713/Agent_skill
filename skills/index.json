@@ -48,6 +48,12 @@
       "lifecycle": "reference"
     },
     {
+      "name": "query-codemap",
+      "path": "skills/engineering/query-codemap/SKILL.md",
+      "triggers": "codemap、程式碼地圖、誰呼叫了這個函式、這個函式呼叫了什麼、改這個會影響哪裡、影響範圍、blast radius、哪些測試受影響、循環 import",
+      "description": "用自建 codemap（純 Python 標準庫）查詢 repo 程式碼圖譜：呼叫者、被呼叫者、影響範圍、受影響測試、循環 import。"
+    },
+    {
       "name": "unknown-matrix-navigation",
       "path": "skills/unknown-matrix-navigation/SKILL.md",
       "triggers": "盲點掃描、blindspot、我不熟這個模組、不知道從哪下手、需求很模糊但不知道怎麼問、給我幾個極端的設計方向、考考我這次改動、對抗自審",
