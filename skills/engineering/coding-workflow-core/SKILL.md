@@ -106,4 +106,6 @@ bash ~/Agent_skill/bin/detect-stack.sh <專案根目錄>   # 每行一個要載�
 [ ] Review 自己的 diff（git diff）
 ```
 
+常駐 App 要驗證已安裝及執行中的版本，未生效須明說並附生效指令。macOS 原生控制項要核對內容與焦點，AX 寫入後要重載回讀。涉及上述情境時，依 `~/Agent_skill/skills/engineering/coding-workflow-core/references/app-verification.md` 執行對應檢查。
+
 **輸出**：「實作完成，以下是摘要：...」+ 下一步建議。

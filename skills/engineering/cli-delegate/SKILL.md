@@ -23,12 +23,12 @@ Claude 負責決策與整合，codex 負責資料密集工作。
 ### Step 1：偵測 codex
 
 ```bash
-if command -v codex &>/dev/null; then
-  echo "✅ 使用 codex $(codex --version)"
-else
-  echo "❌ 找不到 codex"
-fi
+bash ~/Agent_skill/bin/codex-version-check.sh
 ```
+
+以 PATH 上的 CLI 為委派對象。腳本同時核對本機 Codex App Server，版本不同或無法確認執行中版本時提示，不阻擋可用的 CLI。CLI 缺失或無法讀取版本時走下方 fallback。
+
+診斷模型可用性時，分別核對 CLI 與 App Server 的執行路徑、版本和各自即時提供的模型清單。設定檔、快取或已安裝版本都不足以證明這次實際使用的模型。
 
 **找不到 codex 時：**
 - 模式 A（網路搜尋）/ 模式 B（大檔掃描）→ 告知使用者並終止，改由 Claude 以現有知識處理
