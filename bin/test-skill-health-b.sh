@@ -67,6 +67,7 @@ test_review_prompt_content() {
   assert_contains "不得修改、建立、刪除任何檔案" "prompt 明寫不修改任何檔案"
   assert_contains "嚴禁" "prompt 禁止退場類結論"
   assert_contains "**下沉軸**" "B2：prompt 要求判斷下沉軸"
+  assert_contains "跨專案，未驗證" "B2：區分外部實作與本 repo 缺漏"
   assert_contains "建議形式：" "B2：下沉發現要附建議形式"
   assert_contains "**格式違規**" "B2：新格式缺下沉欄／不能缺理由要抓"
   assert_contains "接上了會自動執行它的地方" "B2：已實作須確認有接上自動執行"
@@ -127,19 +128,26 @@ test_review_green_with_layer() {
   echo "[B 層：全綠 + B 層]"
   review_world bgreen
   run_review 2026-11-10 SKILL_HEALTH_CLAUDE_CMD="$WORLD/fake-claude.sh"
-  assert_contains "全部通過（A 層 ✅ 10 · B 層 已執行）" "單行摘要反映 B 層已執行"
+  assert_contains "A 層全部通過（A 層 ✅ 10 · B 層 已執行（信心低 1 條））" "低信心線索顯示在摘要"
+  assert_not_contains "✅ 全部通過" "有線索時僅宣告 A 層全綠"
+  assert_not_contains "## 需要處理" "低信心不升級成待處理"
   assert_contains "## B 層模型審查" "單行後附 B 層段落"
   assert_contains "證據：skills/llms.txt:3" "B 層內容可見"
+  printf '%s\n' '## B1' '無發現' '## B2' '無發現' '## B3　skill 使用觀測' \
+    '- 發現：觀測值' '  信心：低' 'B 層審查完成（B1：0 條、B2：0 條、B3：1 條觀測）' >"$WORLD/fake-output.txt"
+  run_review 2026-11-10 SKILL_HEALTH_CLAUDE_CMD="$WORLD/fake-claude.sh"
+  assert_contains "✅ 全部通過（A 層 ✅ 10 · B 層 已執行）" "B3 純觀測不計入發現"
   run_review 2026-11-11 SKILL_HEALTH_CLAUDE_CMD="$WORLD/fake-claude-fail.sh"
   assert_contains "全部通過（A 層 ✅ 10 · B 層 💥 檢查失敗（" "全綠但 B 失敗：單行標 💥，不當通過"
   assert_contains "💥 檢查失敗 B" "全綠但 B 失敗：附 B 層失敗段落"
 }
 
-# 有一條信心高、一條信心低的 B 層輸出
+# 三種信心各一條
 write_mixed_confidence_output() {
   printf '%s\n' '## B1' '- 發現：高信心的格式違規 HIGH-ONE' '  證據：governance/lessons.md:1' '  信心：高' \
     '- 發現：低信心的線索 LOW-ONE' '  證據：skills/llms.txt:3' '  信心：低' \
-    'B 層審查完成（B1：2 條、B2：0 條、B3：0 條觀測）' >"$WORLD/fake-output.txt"
+    '## B2' '- 發現：中信心的線索' '  證據：governance/lessons.md:2' '  信心：中' \
+    'B 層審查完成（B1：2 條、B2：1 條、B3：0 條觀測）' >"$WORLD/fake-output.txt"
 }
 
 test_review_decisions_in_prompt() {
@@ -169,13 +177,14 @@ test_review_high_confidence_surfaced() {
   run_review 2026-11-10 SKILL_HEALTH_CLAUDE_CMD="$WORLD/fake-claude.sh"
   assert_contains "- 🔎 B 層（信心高）：高信心的格式違規 HIGH-ONE" "信心高的發現列進需要處理"
   assert_not_contains "🔎 B 層（信心高）：低信心的線索" "信心低的不列進需要處理"
-  assert_contains "B 層 已執行（信心高 1 條）" "摘要行帶信心高條數"
+  assert_contains "B 層 已執行（信心高 1 條、信心中 1 條、信心低 1 條）" "摘要行依信心分組"
+  assert_not_contains "🔎 B 層（信心高）：中信心" "中信心不升級成待處理"
   [[ "$(grep -n '🔎 B 層' "$FAKE_REPORTS/2026-11-10.md" | head -1 | cut -d: -f1)" -lt \
      "$(grep -n '^## B 層模型審查' "$FAKE_REPORTS/2026-11-10.md" | cut -d: -f1)" ]] \
     && pass "信心高的發現排在 B 層章節之前" || fail "信心高的發現排在 B 層章節之前"
   review_world bhighgreen; write_mixed_confidence_output
   run_review 2026-11-10 SKILL_HEALTH_CLAUDE_CMD="$WORLD/fake-claude.sh"
-  assert_contains "A 層全部通過（A 層 ✅ 10 · B 層 已執行（信心高 1 條））" "A 層全綠但 B 層有信心高 → 不寫全部通過"
+  assert_contains "A 層全部通過（A 層 ✅ 10 · B 層 已執行（信心高 1 條、信心中 1 條、信心低 1 條））" "A 層全綠時依信心分組"
   assert_not_contains "✅ 全部通過" "A 層全綠但 B 層有信心高 → 不出現 ✅ 全部通過"
   assert_contains "- 🔎 B 層（信心高）：高信心的格式違規 HIGH-ONE" "全綠時信心高的發現仍列出"
 }
