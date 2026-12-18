@@ -6,10 +6,14 @@
 """
 import argparse
 import datetime
-import json
 import os
-import re
 import sys
+import tempfile
+
+from skill_health_history import advance, apply_feedback, has_gap, history, issue_section, observations, render_machine_json
+from skill_health_regressions import record_cases
+from skill_health_trends import trend_section, trends, unpack_review
+from skill_health_validation import validate_review
 
 CHECKS = [
     ("A1", "index.json / llms.txt / SKILL.md 一致"),
@@ -22,12 +26,12 @@ CHECKS = [
     ("A8", "程式檔超過 300 行"),
     ("A9", "SKILL.md 引用路徑存在"),
     ("A10", "repo 狀態"),
+    ("A11", "觸發詞與分流樣本"),
+    ("A12", "技能依賴與腳本接線"),
 ]
 SYMBOLS = {"ok": "✅", "warn": "⚠️", "fail": "❌", "crash": "💥"}
 STATUS_ORDER = ["ok", "warn", "fail", "crash"]
 WEEKDAYS = "一二三四五六日"
-REPORT_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
-JSON_COMMENT = re.compile(r"<!-- skill-health-json: (.*?) -->", re.S)
 STREAK_ALERT_THRESHOLD = 3
 MAX_DETAIL_LINES = 40
 B_LAYER_SUMMARY = "略過（未啟用 --with-review）"
@@ -60,25 +64,6 @@ def load_results(results_dir: str) -> dict:
     return results
 
 
-def load_previous(report_dir: str, today_name: str) -> tuple:
-    """回傳 (上次的 checks dict 或 None, 說明)。損壞或不存在都不丟例外。"""
-    names = sorted(n for n in os.listdir(report_dir)
-                   if REPORT_NAME.match(n) and n < today_name)
-    if not names:
-        return None, "無上次報告（首次執行）"
-    previous_name = names[-1]
-    match = JSON_COMMENT.search(read_text(os.path.join(report_dir, previous_name)))
-    if not match:
-        return None, "上次報告（%s）缺少機器可讀結果，無法比對" % previous_name
-    try:
-        checks = json.loads(match.group(1))["checks"]
-        if not isinstance(checks, dict):
-            raise ValueError("checks 不是物件")
-    except (ValueError, KeyError, TypeError) as error:
-        return None, "上次報告（%s）的機器可讀結果損壞（%s），無法比對" % (previous_name, error)
-    return checks, "上次報告：%s" % previous_name
-
-
 def previous_streak(previous, check_id: str) -> int:
     entry = (previous or {}).get(check_id)
     if not isinstance(entry, dict) or entry.get("status") == "ok":
@@ -96,6 +81,8 @@ def apply_streaks(results: dict, previous) -> None:
 def compare_with_previous(results: dict, previous: dict) -> dict:
     new, resolved, persisting = [], [], []
     for check_id, _title in CHECKS:
+        if results[check_id]["summary"].startswith("略過"):
+            continue
         was_problem = previous_streak(previous, check_id) > 0
         is_problem = results[check_id]["status"] != "ok"
         if is_problem and not was_problem:
@@ -121,26 +108,20 @@ def load_review(results_dir: str) -> dict:
         status, reason = "crash", reason or "B 層未記錄失敗原因"
     # 模型輸出可能含 HTML 註解開頭，避免干擾報告末尾的機器可讀註解
     output = read_text(os.path.join(results_dir, "B.out")).strip().replace("<!--", "&lt;!--")
-    return {"status": status, "output": output, "reason": reason}
+    items, usage = [], {}
+    if status == "ok":
+        try:
+            output, usage = unpack_review(output)
+            items = validate_review(output)
+        except (ValueError, RecursionError) as error:
+            status, reason = "crash", str(error)
+    return {"status": status, "output": output, "reason": reason, "items": items, "usage": usage}
 
 
 def review_findings(review: dict) -> dict[str, list[str]]:
-    """僅統計 B1/B2 的發現，B3 使用觀測不計入。"""
     findings: dict[str, list[str]] = {}
-    if review["status"] != "ok":
-        return findings
-    current = None
-    for line in review["output"].splitlines():
-        stripped = line.strip()
-        if stripped.startswith("## B3"):
-            break
-        if stripped.startswith("## "):
-            current = None
-        elif stripped.startswith("- 發現："):
-            current = stripped[len("- 發現："):].strip()
-        elif current and (match := re.match(r"信心：\s*([高中低])", stripped)):
-            findings.setdefault(match[1], []).append(current)
-            current = None
+    for item in review.get("items", []):
+        findings.setdefault(item["confidence"], []).append(item["title"])
     return findings
 
 
@@ -240,19 +221,15 @@ def render_green_report(heading, counts, comparison, review) -> str:
     return line
 
 
-def render_machine_json(date: str, commit: str, results: dict, review_status: str) -> str:
-    checks = {cid: {"status": r["status"], "summary": r["summary"], "streak": r["streak"]}
-              for cid, r in results.items()}
-    payload = json.dumps({"version": 1, "date": date, "commit": commit, "checks": checks,
-                          "review": review_status}, ensure_ascii=False)
-    # 避免內容含 "--" 提早結束 HTML 註解
-    return "<!-- skill-health-json: %s -->" % payload.replace("--", "\\u002d\\u002d")
-
-
 def build_report(args, results: dict, review: dict) -> tuple:
     today = datetime.date.fromisoformat(args.date)
     heading = "# Skill 體檢 %s（%s）" % (args.date, WEEKDAYS[today.weekday()])
-    previous, note = load_previous(args.report_dir, args.date + ".md")
+    reports, errors = history(args.report_dir, args.date)
+    prior = reports[-1] if reports else {}
+    skipped = len(errors)
+    gap = has_gap(reports, errors)
+    previous = None if gap else prior.get("checks")
+    note = "上次報告：" + prior["date"] if prior else "無上次報告（首次執行）"
     apply_streaks(results, previous)
     comparison = compare_with_previous(results, previous) if previous is not None else None
     counts = count_symbols(results)
@@ -261,15 +238,38 @@ def build_report(args, results: dict, review: dict) -> tuple:
         body = render_green_report(heading, counts, comparison, review)
     else:
         body = render_problem_report(heading, summary_line, results, comparison, note, review)
-    machine = render_machine_json(args.date, args.commit, results, review["status"])
+    issues = advance(prior.get("issues", {}), observations(results, review), args.date, gap=gap)
+    errors += apply_feedback(issues, args.report_dir)
+    unknown = sum(issue["state"] == "unknown" for issue in issues.values())
+    omitted = [k for k, v in results.items() if v["summary"].startswith("略過")]
+    if omitted:
+        counts_text = f"A 層 ✅ {counts['ok']}"
+        measured = f"A 層 ✅ {counts['ok'] - len(omitted)} · 略過 {join_ids(omitted)}"
+        body = body.replace(counts_text, measured, 1).replace("A 層全部通過", "已執行項目通過", 1)
+        summary_line = summary_line.replace(counts_text, measured, 1)
+    if unknown or omitted:
+        body = body.replace("✅ 全部通過", "已執行項目通過", 1)
+    if unknown:
+        summary_line += f" · 未複查 {unknown} 條"
+    body += issue_section(issues)
+    if errors:
+        body += "\n\n歷史資料警告：" + "、".join(errors)
+    checks = {key: {k: entry[k] for k in ("status", "summary", "streak")}
+              for key, entry in results.items()}
+    snapshot = dict(version=2, date=args.date, commit=args.commit, checks=checks,
+                    review=review["status"], issues=issues, usage=review.get("usage", {}))
+    snapshot["trends"] = trends(reports, snapshot, skipped)
+    body += trend_section(snapshot["trends"])
+    body += record_cases(snapshot)
+    machine = render_machine_json(snapshot)
     return body + "\n" + machine + "\n", summary_line
 
 
 def write_atomically(path: str, content: str) -> None:
-    temporary = path + ".tmp"
-    with open(temporary, "w", encoding="utf-8") as handle:
+    with tempfile.NamedTemporaryFile(mode="w", dir=os.path.dirname(path), encoding="utf-8",
+                                     delete=False) as handle:
         handle.write(content)
-    os.replace(temporary, path)
+    os.replace(handle.name, path)
 
 
 def parse_args(argv: list):

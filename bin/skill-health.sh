@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skill-health.sh — skill 制度體檢（A 層）：唯讀跑 A1–A10，寫 Markdown 報告，與上次比對。
+# skill-health.sh — skill 制度體檢（A 層）：唯讀跑 A1–A12，寫 Markdown 報告，與上次比對。
 #
 # 對應 maintenance-protocol §7 版本（2026-11 現況）：
 #   第 1 查 = 四份索引（CLAUDE.md / CLAUDE.global.md / AGENTS.md / GEMINI.md）各 ≤150 行、AGENTS.md ≤16KB
@@ -41,7 +41,7 @@ INDEX_LINE_LIMIT=150
 AGENTS_BYTE_LIMIT=16384
 CODE_LINE_LIMIT=300
 INLINE_SECTIONS=("常駐核心規則" "核心鐵律" "記憶與交接" "溝通規範")
-CHECK_IDS=(A1 A2 A3 A4 A5 A6 A7 A8 A9 A10)
+CHECK_IDS=(A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12)
 
 log_message() { printf 'skill-health: %s\n' "$*" >&2; }
 
@@ -130,23 +130,7 @@ check_a4_inline_sections() {
 }
 
 check_a5_routes_exist() {
-  local route missing="" total=0 routes grep_rc=0 file
-  for file in AGENTS.md GEMINI.md; do
-    [[ -f "$REPO/$file" ]] || { echo "缺檔：$REPO/$file" >&2; return 70; }
-  done
-  # grep 無命中（exit 1）或出錯都不可能是正常狀態：0 個路由代表索引被清空或格式變了
-  routes=$(grep -ohE '~/Agent_skill/[a-zA-Z0-9/_.-]+\.(md|txt)' "$REPO/AGENTS.md" "$REPO/GEMINI.md") || grep_rc=$?
-  [[ $grep_rc -eq 0 ]] || { echo "AGENTS.md / GEMINI.md 找不到任何路由（0 個；grep exit ${grep_rc}）" >&2; return 70; }
-  # 路由寫 ~/Agent_skill/...，對應到被檢查的 repo 根（worktree 或假 repo 也能檢查）
-  while IFS= read -r route; do
-    [[ -n "$route" ]] || continue
-    total=$((total + 1))
-    [[ -e "$REPO/${route#\~/Agent_skill/}" ]] || missing="$missing$route"$'\n'
-  done < <(printf '%s\n' "$routes" | sort -u)
-  if [[ -z "$missing" ]]; then echo "路由 OK（$total 個檔案皆存在）"; return 0; fi
-  echo "路由指向的檔案缺失"
-  printf '%s' "$missing"
-  return 11
+  python3 "$SCRIPT_DIR/skill_health_checks.py" routes "$REPO"
 }
 
 check_a6_token_budget() {
@@ -164,7 +148,7 @@ check_a7_downstream_farms() {
   output=$(HOME="$HOME_DIR" bash "$tool" 2>/dev/null) || { echo "scan-downstream.sh 非預期 exit" >&2; return 70; }
   if [[ "$output" == "✅ 無 dangling" ]]; then echo "下游無 dangling symlink"; return 0; fi
   echo "下游 skill farm 有 $(printf '%s\n' "$output" | wc -l | tr -d ' ') 個 dangling symlink"
-  printf '%s\n' "$output" | limit_lines 30
+  printf '%s\n' "$output"
   return 10
 }
 
@@ -214,6 +198,9 @@ run_check() {
   esac >"$RESULTS_DIR/$id.status"
 }
 
+check_a11_triggers() { python3 "$SCRIPT_DIR/skill_health_contracts.py" "$REPO" routes; }
+check_a12_wiring() { python3 "$SCRIPT_DIR/skill_health_contracts.py" "$REPO" wiring; }
+
 run_all_checks() {
   run_check A1 check_a1_index_consistency
   run_check A2 check_a2_index_sizes
@@ -225,6 +212,8 @@ run_all_checks() {
   run_check A8 check_a8_long_code_files
   run_check A9 check_a9_skill_path_references
   run_check A10 check_a10_repo_state
+  run_check A11 check_a11_triggers
+  run_check A12 check_a12_wiring
 }
 
 # 只刪檔名符合 YYYY-MM-DD.md 的檔案，保留最新 KEEP_COUNT 份
@@ -261,6 +250,9 @@ main() {
     esac
     shift
   done
+  if [[ ! "$REPORT_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ || ! "$KEEP_COUNT" =~ ^[1-9][0-9]{0,5}$ ]]; then
+    log_message "日期或保留份數不合法"; return 64
+  fi
   RESULTS_DIR=$(mktemp -d "${TMPDIR:-/tmp}/skill-health.XXXXXX") || return 1
   trap 'rm -rf "$RESULTS_DIR"' EXIT
   mkdir -p "$REPORT_DIR" || { log_message "無法建立報告目錄：$REPORT_DIR"; return 1; }

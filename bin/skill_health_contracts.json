@@ -1,0 +1,47 @@
+{
+  "routes": {
+    "tech-lead-mode": "請照工單跑",
+    "new-feature": "我要新增功能",
+    "coding-workflow-ref": "查實作模式",
+    "debug-flow": "為什麼錯",
+    "deploy-prep": "請做上線檢查",
+    "query-codemap": "這個函式呼叫了什麼",
+    "unknown-matrix-navigation": "做一次對抗自審",
+    "code-review": "這段 code 有沒有問題",
+    "security-review": "做安全審查",
+    "testing-strategy": "幫我規劃測試",
+    "documentation": "請建立 runbook",
+    "version-log": "幫我記錄版本",
+    "ui-design-flow": "請幫我規劃導航",
+    "mentor-neuro": "介紹多巴胺",
+    "mentor-invest": "什麼是資產配置",
+    "mentor-tech": "聊聊系統設計",
+    "mentor-science": "解釋熱力學",
+    "tw-stock-tracker": "幫我看 2330",
+    "tw-market-rotation": "看看類股輪動",
+    "cooking-flow": "今天煮什麼",
+    "project-dashboard": "看一下所有專案",
+    "smart-init": "恢復上次工作狀態，smart init",
+    "onboarding": "幫我了解這個 repo",
+    "handoff": "交接",
+    "knowledge-search": "查一下我們的規範",
+    "obsidian-save": "請存到 Obsidian",
+    "cli-delegate": "請給我第二個意見",
+    "convert-skill": "收集這個 skill"
+  },
+  "tie_breaks": {"幫我記錄版本": "「幫我記錄版本」→ 更新 README 版本表走 version-log，指定存到 Obsidian 則走 obsidian-save"},
+  "negative": ["今天到這", "明天繼續", "整理一下目前進度", "trial message"],
+  "dependencies": {
+    "debug-flow": ["debug"],
+    "coding-workflow-core": ["tech-lead-mode"],
+    "code-review": ["cli-delegate"]
+  },
+  "commands": {
+    "cli-delegate": ["bash ~/Agent_skill/bin/codex-version-check.sh", "~/Agent_skill/bin/codex-ro.sh"],
+    "coding-workflow-core": ["bash ~/Agent_skill/bin/detect-stack.sh"],
+    "project-dashboard": ["python3 ~/Agent_skill/bin/project-dashboard.py"]
+  },
+  "automation": {
+    "bin/skill-health.sh": ["source \"$SCRIPT_DIR/skill_health_review.sh\"", "python3 \"$SCRIPT_DIR/skill_health_report.py\"", "python3 \"$SCRIPT_DIR/skill_health_checks.py\""]
+  }
+}

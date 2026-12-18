@@ -43,6 +43,11 @@ build_fake_world() {
   done
   echo "rules" >"$FAKE_REPO/governance/rules.md"
   printf -- '---\nname: demo\n---\n參考 governance/rules.md\n' >"$FAKE_REPO/skills/demo/SKILL.md"
+  echo '{"skills":[{"name":"demo","triggers":"demo","path":"skills/demo/SKILL.md"}]}' >"$FAKE_REPO/skills/index.json"
+  echo demo >"$FAKE_REPO/skills/llms.txt"
+  echo '{"routes":{"demo":"demo"},"negative":["other"],"dependencies":{"demo":["demo"]},"commands":{"demo":["bash bin/demo.sh"]},"automation":{"bin/demo.sh":["python3 bin/validate-skill-index.py"]}}' >"$FAKE_REPO/bin/skill_health_contracts.json"
+  printf '`skills/demo/SKILL.md`\n```bash\nbash bin/demo.sh\n```\n' >>"$FAKE_REPO/skills/demo/SKILL.md"
+  echo 'python3 bin/validate-skill-index.py' >"$FAKE_REPO/bin/demo.sh"
   # 假工具：由旗標檔控制結果，方便造 ❌ / 💥
   cat >"$FAKE_REPO/bin/validate-skill-index.py" <<'EOF'
 import os, sys
@@ -93,7 +98,7 @@ test_single_failure() {
   new_world fail; touch "$FAKE_REPO/.flag-a1-fail"; run_health 2026-11-10
   assert_equals "$RC" 0 "發現問題仍 exit 0（只出報告）"
   assert_contains "❌ A1" "A1 標 ❌"
-  assert_contains "A 層 ✅ 9 / ⚠️ 0 / ❌ 1 / 💥 0" "摘要行計數正確"
+  assert_contains "A 層 ✅ 11 / ⚠️ 0 / ❌ 1 / 💥 0" "摘要行計數正確"
   assert_contains "B 層 略過（未啟用 --with-review）" "B 層固定略過"
   assert_contains "B-LAYER-INSERTION-POINT" "預留 B 層插入點"
 }
@@ -104,7 +109,7 @@ test_single_crash() {
   assert_contains "💥 檢查失敗 A1" "非預期 exit → 💥（不是 ✅ 也不是 ❌）"
   assert_contains "💥 檢查失敗 A6" "工具不存在 → 💥"
   assert_contains "✅ A2" "其他檢查不中斷"
-  assert_contains "A 層 ✅ 8 / ⚠️ 0 / ❌ 0 / 💥 2" "💥 計數正確"
+  assert_contains "A 層 ✅ 10 / ⚠️ 0 / ❌ 0 / 💥 2" "💥 計數正確"
 }
 
 test_other_checks_flag_problems() {
@@ -175,12 +180,16 @@ test_comparison() {
   assert_contains "仍未處理：A1（第 2 次出現）" "連續第 2 次"
   assert_not_contains "連續 2 次未處理" "未達 3 次不醒目標出"
   seq 1 301 >"$FAKE_REPO/skills/demo/long.py"; run_health 2026-11-05
+  python3 -B "$SCRIPT_DIR/skill_health_regressions.py" "$FAKE_REPORTS/2026-11-05.md" >"$WORLD/red" 2>&1
+  assert_equals "$?" 1 "未修復的回歸測試失敗"
   assert_contains "新增：A8" "新增項目被列出"
   assert_contains "仍未處理：A1（第 3 次出現） 🔥 **連續 3 次未處理" "連續 ≥3 次醒目標出"
   rm "$FAKE_REPO/.flag-a1-fail"; run_health 2026-11-06
   assert_contains "已解決：A1" "已解決被列出"
   assert_contains "仍未處理：A8（第 2 次出現）" "A8 連續次數累計"
   rm "$FAKE_REPO/skills/demo/long.py"; run_health 2026-11-07
+  python3 -B "$SCRIPT_DIR/skill_health_regressions.py" "$FAKE_REPORTS/2026-11-07.md" >"$WORLD/green" 2>&1
+  assert_equals "$?" 0 "修復後兩項回歸測試通過"
   assert_contains "已解決：A8" "全綠時單行仍帶已解決資訊"
   run_health 2026-11-07
   assert_equals "$(ls "$FAKE_REPORTS" | grep -c '\.md$')" 5 "同日重跑覆寫、不新增檔案"
@@ -230,7 +239,7 @@ EOF
   local args; args=$(cat "$WORLD/notify-args.txt")
   OUT="$args"
   assert_contains "Skill 體檢|" "通知標題"
-  assert_contains "A 層 ✅ 10" "通知內容含摘要行"
+  assert_contains "A 層 ✅ 12" "通知內容含摘要行"
   assert_contains "$FAKE_REPORTS/2026-11-10.md" "通知內容含報告路徑"
   run_health 2026-11-11 SKILL_HEALTH_NOTIFY=on SKILL_HEALTH_NOTIFY_CMD="$WORLD/notify-fail.sh"
   assert_equals "$RC" 0 "通知失敗 exit 仍為 0"
@@ -248,6 +257,24 @@ test_read_only() {
   assert_equals "$after" "$before" "跑完 repo 狀態不變"
 }
 
+test_contract_mutations() {
+  new_world contract
+  sed -i.bak 's/"triggers":"demo"/"triggers":"wrong"/' "$FAKE_REPO/skills/index.json"
+  echo '# python3 bin/validate-skill-index.py' >"$FAKE_REPO/bin/demo.sh"
+  run_health 2026-11-10
+  assert_contains "⚠️ A11" "觸發樣本與索引不同要告警"
+  assert_contains "⚠️ A12" "自動呼叫被註解要告警"
+  assert_contains "A11-" "觸發偏移列出問題 ID"
+  assert_contains "A12-" "失效接線列出問題 ID"
+  new_world skipped
+  run_health 2026-11-11 SKILL_HEALTH_SKIP_DOWNSTREAM=1
+  assert_contains "A 層 ✅ 11 · 略過 A7" "略過的檢查不納入通過數"
+  assert_not_contains "✅ 全部通過" "略過 A7 不可宣稱全部通過"
+}
+
+python3 -B -m unittest discover -s "$SCRIPT_DIR" -p 'test_skill_health*.py' || exit 1
+
+test_contract_mutations
 test_all_green
 test_single_failure
 test_single_crash

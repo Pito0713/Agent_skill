@@ -44,6 +44,8 @@ launchd 的 `StartCalendarInterval` 在排定時間如果電腦在睡眠，醒�
 
 ## 2. 檢查項目
 
+V2 的格式、回歸測試、歷史裁決與分階段驗收見 [skill-health-v2.md](skill-health-v2.md)。
+
 分兩層。A 層是確定性腳本，不花 token；B 層要模型判斷，會花 token（剛好拿來消化平時用不完的額度）。
 
 ### A 層：腳本檢查（零 token，全部重用現有工具）
@@ -51,15 +53,17 @@ launchd 的 `StartCalendarInterval` 在排定時間如果電腦在睡眠，醒�
 | # | 檢查 | 工具 | 判定 |
 |---|------|------|------|
 | A1 | `index.json` ↔ `llms.txt` ↔ 各 SKILL.md frontmatter 一致 | `bin/validate-skill-index.py` | exit ≠ 0 即 ❌ |
-| A2 | 三份索引行數 ≤150、AGENTS.md ≤16KB | `maintenance-protocol.md` §7 第 1 查 | 超過即 ❌ |
+| A2 | 四份索引行數 ≤150、AGENTS.md ≤16KB | `maintenance-protocol.md` §7 第 1 查 | 超過即 ❌ |
 | A3 | 全域 symlink 指向 `~/Agent_skill/` | §7 第 2 查 | 斷線即 ❌ |
 | A4 | AGENTS.md／GEMINI.md 四個 inline 段逐字相同 | §7 第 3 查 | 有 diff 即 ❌ |
 | A5 | 路由指向的檔案都存在 | §7 第 4 查 | 缺檔即 ❌ |
 | A6 | 固定開場成本、description 超過 400 bytes、失效 waiver | `bin/token-budget.sh --json` | `over_budget`、超標未 waiver、`stale_waivers` 非空即 ⚠️ |
 | A7 | 下游 skill farm 有沒有 dangling symlink | `bin/scan-downstream.sh` | 有即 ⚠️ |
 | A8 | `skills/`、`bin/` 下的程式檔超過 300 行 | `wc -l`（新寫，幾行而已） | 列出清單，⚠️ |
-| A9 | SKILL.md 內引用的 repo 相對路徑不存在 | 新寫：抽出 `skills/…`、`governance/…`、`rules/…` 路徑逐一檢查 | 有即 ⚠️ |
+| A9 | SKILL.md 內引用的 repo 相對路徑不存在 | `skill_health_checks.py` 檢查 repo 路徑、bin 及 skill 內 scripts | 有即 ⚠️ |
 | A10 | repo 狀態：未 commit 變更、與 origin 的 ahead／behind | `git status -sb`（不 fetch，只讀本地追蹤資訊） | 只陳述，不判定 |
+| A11 | 觸發詞正反例、歧義分流與重複詞 | `bin/skill_health_contracts.py` | 不符即 ⚠️ |
+| A12 | 依賴、技能指令與自動化腳本呼叫點 | `bin/skill_health_contracts.py` | 不符即 ⚠️ |
 
 A10 刻意不 `git fetch`：fetch 會寫 `.git/`，違反「只讀」；要知道最新 origin 狀態由使用者自己 pull。
 
@@ -162,7 +166,7 @@ B 層模型的工具權限限定 `Read`、`Grep`、`Glob`，**不給 `Edit`、`W
 
 | 風險 | 處理 |
 |------|------|
-| 報告每次都一樣，最後沒人看 | 「與上次相比」+ 連續次數標記；全綠時報告只有一行 |
+| 報告每次都一樣，最後沒人看 | 「與上次相比」+ 連續次數標記；標題摘要後列出歷史趨勢 |
 | B 層模型誤報（把不重疊的觸發詞判成重疊） | 每條發現必附證據與信心；B 層結果只是線索，不是結論 |
 | B 層花的 token 超出預期 | 先量一次實際用量寫進本計劃；超過預期就降成每週一次或只跑 A 層 |
 | 兩台機器都裝排程，各出一份 | 只在一台裝（安裝時再決定是哪台） |
@@ -202,7 +206,7 @@ bash bin/skill-health.sh --with-review    # A 層 + B 層（呼叫 claude -p，�
 ### 看報告
 
 - 位置：`~/.agent-reports/skill-health/YYYY-MM-DD.md`（保留最近 26 份）；stdout 也會印出同一份。
-- 全綠 = 標題單行；有問題 = 「需要處理」「B 層模型審查」「與上次相比」「全部檢查明細」。
+- 標題列出本次摘要，歷史資料足夠時附趨勢與回歸結果。有問題時列出 「需要處理」「B 層模型審查」「與上次相比」「全部檢查明細」。
   有跑 B 層而 A 層全綠時，單行後會附 B 層段落。
 - 報告與通知依信心等級統計 B1、B2 的線索。只要有線索，A 層全綠時標題就寫「A 層全部通過」。只有高信心線索列進「需要處理」，B3 使用觀測不計入。其他專案的實作若無法在本 repo 確認，會另註「跨專案，未驗證」。
 - 通知的發送記錄與失敗訊息在 `~/.agent-reports/skill-health/notify.log`。

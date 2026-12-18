@@ -1100,3 +1100,10 @@ L1 原地跑（會吃到其他 session 未 commit 的變更）；參數化 skill
 - 同步殘留引用：unknown-matrix-navigation、copilot-instructions、letter-to-future-sessions、maintenance-protocol、README、bin/inject-codex.sh
 - 備份：`governance/backups/*.astra-review.2026-12-17.bak`
 
+## ADR-037：Skill 體檢以每日快照追蹤問題，回歸測試沿用固定判定規則（2026-12-18）
+
+**背景**：V1 只記錄 A 層各檢查的狀態及 B 層是否執行，無法分辨同一檢查下不同問題的復發。B2 只審新增教訓，缺少觀測也容易被解讀為已解決。
+
+**決策**：沿用每日 Markdown 報告與排程，以版本化 JSON 保存問題 ID、觀測狀態、裁決、用量與回歸案例。舊版資料只參與可比較的指標。A11、A12 檢查明定的觸發樣本與靜態接線。B 層先驗證輸出格式，未複查時保留狀態。依 ID 產生資料型案例，用固定的 unittest 規則判定，避免執行模型生成的命令。
+
+**取捨**：B 層跨日追蹤仰賴識別鍵穩定。自動化體檢維持出報告的 exit 0 契約，需區分失敗和未驗證時使用獨立回放 CLI。同日重跑會取代上次報告，手動測試應指定暫存目錄。操作及驗收見 [V2 說明](../plans/skill-health-v2.md)。

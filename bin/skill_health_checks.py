@@ -2,19 +2,22 @@
 """skill-health 的 Python 檢查：A6 預算解析、A9 SKILL.md 路徑引用。
 
 介面與 skill-health.sh 的檢查函式一致：第一行 stdout 是摘要，其餘是明細；
-exit 0 = 通過，10 = ⚠️，其他 = 檢查本身失敗（bash 端記為 💥）。
+exit 0 = 通過，10 = ⚠️，11 = ❌，其他 = 檢查本身失敗（bash 端記為 💥）。
 """
 import json
 import os
 import re
 import sys
+from pathlib import Path
+
+from skill_health_validation import check_routes, valid_path
 
 EXIT_OK = 0
 EXIT_WARN = 10
 
 # 路徑前綴；`~/Agent_skill/` 形式先剝掉再抽，才不會漏掉絕對寫法的引用
 PATH_PATTERN = re.compile(
-    r"(?<![A-Za-z0-9_./~-])((?:skills|governance|rules)/[A-Za-z0-9_./-]*[A-Za-z0-9_/-])"
+    r"(?<![A-Za-z0-9_./~-])((?:skills|governance|rules|bin|scripts)/(?:[\w.-]+/)*[\w.-]*[\w/-])"
 )
 HOME_PREFIX = "~/Agent_skill/"
 # 路徑後緊接這些字元代表是 glob / 佔位符，抽到的只是前半段
@@ -79,17 +82,25 @@ def find_missing_references(repo_root: str) -> tuple:
     if not os.path.isdir(skills_root):
         raise FileNotFoundError("skills/ 目錄不存在：%s" % skills_root)
     skill_files = []
-    for directory, _subdirs, filenames in os.walk(skills_root):
+    def scan_error(error: OSError) -> None:
+        raise error
+
+    for directory, _subdirs, filenames in os.walk(skills_root, onerror=scan_error):
         if "SKILL.md" in filenames:
             skill_files.append(os.path.join(directory, "SKILL.md"))
+    if not skill_files:
+        raise ValueError("未找到任何 SKILL.md")
     missing = []
     for skill_file in sorted(skill_files):
+        if not valid_path(Path(repo_root), os.path.relpath(skill_file, repo_root)):
+            raise ValueError(f"SKILL.md 超出 repo 或無法讀取：{skill_file}")
         with open(skill_file, encoding="utf-8") as handle:
             text = handle.read()
         for path in extract_repo_paths(text):
             if is_excluded_reference(path):
                 continue
-            if not os.path.exists(os.path.join(repo_root, path)):
+            base = Path(skill_file).parent if path.startswith("scripts/") else Path(repo_root)
+            if not valid_path(base, path):
                 missing.append((os.path.relpath(skill_file, repo_root), path))
     return len(skill_files), missing
 
@@ -110,6 +121,8 @@ def main(argv: list) -> int:
         return run_budget()
     if len(argv) == 3 and argv[1] == "paths":
         return run_paths(argv[2])
+    if len(argv) == 3 and argv[1] == "routes":
+        return check_routes(Path(argv[2]))
     sys.stderr.write("usage: skill_health_checks.py budget < json | paths <repo>\n")
     return 64
 
