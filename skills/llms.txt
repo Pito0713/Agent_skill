@@ -205,6 +205,12 @@ description: 將 GitHub 原始 workflow/prompt 文件轉換為本專案標準 sk
 - 「接手專案 / 了解這個專案」
     → 要完整理解 codebase（架構 / 模組 / 依賴）→ onboarding
     → 只是開始一個新 session、恢復工作狀態 → smart-init
+- 「我不熟這個模組 / 不知道從哪下手」
+    → 要整體理解陌生 codebase → onboarding
+    → 手上已有任務，卡在不熟的部分或方向不明 → unknown-matrix-navigation
+- 「幫我搜尋…」
+    → 搜自己的筆記、知識庫或規範 → knowledge-search
+    → 搜網路最新資訊或掃大檔 → cli-delegate
 - 「這段 code 有沒有問題」
     → 一般品質或正確性審查 → code-review
     → 有錯誤訊息、失敗案例或預期與實際行為不同 → debug-flow

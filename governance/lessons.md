@@ -226,9 +226,37 @@
 - 規則：**SwiftUI 專案出現 `plugin for module 'SwiftUIMacros' not found`，先看 `xcode-select -p` 是不是 CLT**；是的話直接請使用者裝 Xcode，不要在 build system 旗標上繞。
 - 下沉：script——build.sh 開頭檢查 `xcode-select -p` 含 `CommandLineTools` 且 `xcrun --show-sdk-version` 主版本 ≥ 27 時 `exit 1`，提示裝 Xcode 並執行 `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`（尚未做）。架構做不到：缺 SwiftUIMacros 外掛是 Apple 工具鏈的發行內容，專案程式碼結構消除不了（不可能不用 `@State`），只能在 build 入口擋
 
+## 2026-12-14 macOS App 功能做完只跑 `swift build`/`swift test`，沒裝進使用者實際在跑的 App
+- 情境：Floating 新增「每天複製行程到 Google」，`swift build` 與 416 個測試都過，回報「做好了」。隔天使用者問為什麼沒自動同步——實際在跑的是 `~/Applications` 裡 11-30 的舊 build。
+- 錯誤/風險：`swift build` 只產生 `.build/debug`，`scripts/install.sh` 只複製 `build/` 現有產物；兩步都沒跑，使用者那邊完全沒有新功能，還以為是功能壞了。
+- 修正：`bash scripts/build.sh && bash scripts/install.sh`，並用 `strings <已安裝執行檔> | grep <新設定 key>` 確認裝上的是新版。
+- 規則：**會常駐執行的 App，回報完成前要嘛自己 build＋install 並驗證已安裝的執行檔含新 code，要嘛明講「尚未安裝，要跑 X 才生效」**；不能只報測試通過。
+- 下沉：script——唯讀比對 `python3 ~/Agent_skill/bin/verify-app.py binary <build 執行檔> <已安裝執行檔>`，不一致 exit 1（用法見 `coding-workflow-core/references/app-verification.md`，SKILL.md Phase 4 引用）。架構做不到：build 與 install 分開是刻意的，install 會關掉使用者正在用的 App，不自動跑
+
 ## 2026-12-17 Codex CLI 與 App Server 可能是不同版本
 - 情境：核對 Astra 支援與本機設定。
 - 錯誤/風險：獨立 CLI 為 0.159.0，App Server 已是 0.178.0。只看其中一方會誤判另一方的可用功能。
 - 修正：獨立執行 `codex update`，再以 `codex --version` 與本機 CLI 載入檢查確認。
 - 規則：分開核對 PATH 的 CLI、實際執行程序與模型清單。設定檔與快取不能證明本次推論使用的模型。
 - 下沉：script，兩個客戶端各自安裝更新，無法靠目錄架構保證同步。診斷時可比對 `command -v codex`、`codex --version` 與當前 App Server 的執行檔版本。
+
+## 2026-12-17 macOS 原生選單截圖與鍵盤焦點驗證
+- 情境：Floating 的 SwiftUI 選單含原生 Picker、Toggle、Menu，詳細設定使用獨立 NSWindow。
+- 錯誤/風險：ImageRenderer 產生的 PNG 有尺寸但控制項是佔位符。只用 RunLoop 等候的臨時視窗未取得焦點，模擬點擊沒有切換頁面。
+- 修正：以 NSHostingView.cacheDisplay 擷取原生控制項，在 NSApp.run() 下確認 isActive、isKeyWindow，實測六個側欄項目都能切換。
+- 規則：驗收原生控制項要看圖中實際文字與按鈕，模擬點擊前確認測試視窗焦點，點擊後檢查目標狀態。
+- 下沉：架構，Floating 的 DevSnapshot.renderMenuPreviews 已改走 NSHostingView，執行 --snapshot 後檢查 menu-light 和 menu-quicklaunch-dark。
+
+## 2026-12-18 Draw Things 的滑桿值可能未寫入配置
+- 情境：用 macOS Accessibility 新增 Draw Things 1.20260520.0 的本地配置。
+- 錯誤/風險：設定 AXSlider 回傳成功，但數字按鈕和匯出的配置仍保留舊值。此版繁中 copy_configuration 與 paste_configuration 的標籤對調。
+- 修正：比對英文及繁中 Localizable.strings，按實際功能修改配置 JSON 並還原剪貼簿。切換配置再載入，核對數字按鈕和匯出值。
+- 規則：第三方 App 經由 AX 寫入後，重載並獨立讀取持久化參數，避免只驗證剛寫入的控制項。
+- 下沉：script，第三方 App 的資料綁定無法在自身架構修正。自動化工具可比對重新匯出的 width、height、steps、guidanceScale、loras 與目標值，不符即停止。
+
+## 2026-12-19 對抗驗證時順手修 LOW 反而製造新 HIGH
+- 情境：query-codemap 修正與 Codex 多輪對抗驗證（第 3–13 輪），TS/TSX 手寫 tokenizer 的泛型 / JSX 判斷。
+- 錯誤/風險：每輪把 Codex 的 LOW 一起修，修法是擴大啟發式（全域同名結束標籤、更寬的泛型白名單），下一輪就找到 R(n) 新回歸的 HIGH；第十輪阻擋項從 3 增到 9。「`<T>` 是泛型還是 JSX」換了三種做法，每種都修好舊反例、帶出新 HIGH。
+- 修正：依 R4 停下問使用者，選「凍結收斂」：只保留局部、確定的訊號，判斷不了就照舊行為；長尾寫進 SKILL.md 已知限制並附可觸發的補查條件，第十三輪雙方一致通過。
+- 規則：對抗驗證每輪只修阻擋項（以「實際機率 × 後果」判）；LOW 預設列已知限制，不順手擴大啟發式。同一子問題換過兩種做法仍出新 HIGH，就停下問要凍結還是換架構（例如改用真正的 parser）。新規則避免依賴檔案其他位置的內容（全域訊號會讓無關程式互相影響）。
+- 下沉：script，每輪新增 `bin/test_codemap_roundN.py`，並確認它在上一版必定失敗（重建舊版 bin 跑一次），回歸才有客觀證據。
