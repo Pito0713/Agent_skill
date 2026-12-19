@@ -7,10 +7,10 @@ import sqlite3
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from . import store
-from .queries import Relation, SymbolRow, symbols_by_id
+from .queries import RelationResult, SymbolRow, symbols_by_id
 
 MAX_NODE_LINES = 200
 
@@ -34,27 +34,43 @@ def print_rows(rows: List[SymbolRow], as_json: bool) -> int:
     return 0
 
 
-def print_definitions_missing(name: str) -> int:
-    print(f'No definition named "{name}". Try `codemap query {name}` for partial matches.', file=sys.stderr)
+def print_definitions_missing(name: str, file_filter: Optional[str], unfiltered: List[SymbolRow]) -> int:
+    if unfiltered:
+        paths = ", ".join(sorted({row.path for row in unfiltered}))
+        print(f'"{name}" is defined in {paths}, but none of them matches -f "{file_filter}".', file=sys.stderr)
+    else:
+        print(f'No definition named "{name}". Try `codemap query {name}` for partial matches.', file=sys.stderr)
     return 3
 
 
-def print_relations(direction: str, definitions: List[SymbolRow], relations: List[Relation], as_json: bool) -> int:
+def _count_line(result: RelationResult) -> str:
+    kinds = ", ".join(f"{kind} {count}" for kind, count in result.by_kind.items())
+    shown = f"showing {len(result.relations)} of {result.total}" if result.truncated else f"{result.total}"
+    return f"{shown}{'; ' + kinds if kinds else ''}"
+
+
+def print_relations(direction: str, definitions: List[SymbolRow], result: RelationResult, as_json: bool) -> int:
     if as_json:
-        emit_json({"definitions": [d.to_dict() for d in definitions], direction: [r.to_dict() for r in relations]})
+        emit_json({
+            "definitions": [d.to_dict() for d in definitions], direction: [r.to_dict() for r in result.relations],
+            "total": result.total, "truncated": result.truncated, "by_relation": result.by_kind,
+        })
         return 0
     label = "Callers of" if direction == "callers" else "Callees of"
-    print(f'{label} "{definitions[0].display}" ({len(relations)}):')
+    print(f'{label} "{definitions[0].display}" ({_count_line(result)}):')
     for definition in definitions:
         print(f"  defined: {definition.kind} {_location(definition)}")
-    for relation in relations:
+    for relation in result.relations:
         symbol = relation.symbol
         lines = ", ".join(str(n) for n in sorted(set(relation.lines))[:8])
         print(f"  {symbol.kind:<11} {symbol.display:<36} {_location(symbol)}  [{'/'.join(sorted(relation.kinds))} @ {lines}]")
+    if result.truncated:
+        print(f"  … {result.total - len(result.relations)} more (raise --limit to see all)")
     return 0
 
 
-def print_node(root: Path, definitions: List[SymbolRow], relations: List[Relation], as_json: bool) -> int:
+def print_node(root: Path, definitions: List[SymbolRow], result: RelationResult, as_json: bool) -> int:
+    relations = result.relations
     blocks = []
     for definition in definitions:
         lines = (root / definition.path).read_text(encoding="utf-8", errors="replace").splitlines()
@@ -63,7 +79,7 @@ def print_node(root: Path, definitions: List[SymbolRow], relations: List[Relatio
     if as_json:
         emit_json({
             "definitions": [{**d.to_dict(), "source": [{"line": n, "text": t} for n, t in body]} for d, body in blocks],
-            "callers": [r.to_dict() for r in relations],
+            "callers": [r.to_dict() for r in relations], "callers_total": result.total,
         })
         return 0
     for definition, body in blocks:
@@ -72,7 +88,7 @@ def print_node(root: Path, definitions: List[SymbolRow], relations: List[Relatio
         if body and definition.end_line > body[-1][0]:
             print(f"… truncated at {MAX_NODE_LINES} lines")
     if relations:
-        print("\nCallers:")
+        print(f"\nCallers ({_count_line(result)}):")
         for relation in relations:
             print(f"  {relation.symbol.kind:<11} {relation.symbol.display:<36} {_location(relation.symbol)}")
     return 0
@@ -115,7 +131,7 @@ def print_status(db: sqlite3.Connection, root: Path, as_json: bool) -> int:
     for title in ("files_by_language", "symbols_by_kind", "edges_by_kind"):
         print(f"{title.replace('_', ' ').capitalize()}: " + ", ".join(f"{k} {v}" for k, v in payload[title].items()))
     if not payload["schema_current"]:
-        print("⚠ Index was built by an older codemap version: run `codemap index` to rebuild.")
+        print("⚠ Index was built by another codemap version: the next query rebuilds it (or run `codemap index`).")
     if pending.has_changes:
         print(f"Pending sync: +{len(pending.added)} ~{len(pending.modified)} -{len(pending.removed)} "
               "(any query syncs automatically)")

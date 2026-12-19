@@ -3,4 +3,4 @@
 INDEX_DIR_NAME = ".codemap"
 DB_FILE_NAME = "graph.db"
 # 抽取邏輯改版時遞增，status 會提示需要重建
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 11

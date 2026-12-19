@@ -91,6 +91,8 @@ def _parse_import(tokens: List[Token], k: int, end: int) -> List[Import]:
         results.append(Import(tokens[k + 2].value, "*", path, line, is_type))
     elif is_punct(tokens, k, "{"):
         results.extend(_named_list(tokens, k, path, line, is_type, is_reexport=False))
+    if not results:  # `import {} from './x'` 仍會在執行期載入模組
+        results.append(Import(None, None, path, line, is_type))
     return results
 
 

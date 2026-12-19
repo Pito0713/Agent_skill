@@ -122,6 +122,7 @@ class _Graph:
 
 def resolve_all(connection: sqlite3.Connection) -> None:
     connection.execute("DELETE FROM edges")
+    connection.execute("DELETE FROM route_aliases")
     connection.execute("UPDATE symbols SET label = NULL")
     graph = _Graph(connection)
     _resolve_imports(connection, graph)
@@ -169,13 +170,18 @@ def _import_edges(connection: sqlite3.Connection, graph: _Graph, edges: Set) -> 
 
 
 def _label_mounted_routes(connection: sqlite3.Connection, mounts: List[Tuple[int, str]]) -> None:
-    """`app.use('/api/x', router)`：把 router 所在檔案的 route 標成完整路徑。"""
+    """`app.use('/api/x', router)`：把這個 router 的 route 標成完整路徑（認不出 router 時用整個檔案）。"""
     for target, prefix in mounts:
         row = connection.execute("SELECT file_id FROM symbols WHERE id=?", (target,)).fetchone()
         if row is None:
             continue
-        routes = connection.execute("SELECT id, name FROM symbols WHERE file_id=? AND kind='route'", (row[0],)).fetchall()
+        routes = connection.execute("SELECT id, name FROM symbols WHERE kind='route' AND parent_id=?", (target,)).fetchall()
+        if not routes:  # 掛的是檔案或 default export 的包裝：沿用整個檔案的 route
+            routes = connection.execute("SELECT id, name FROM symbols WHERE file_id=? AND kind='route'", (row[0],)).fetchall()
         for route_id, name in routes:
             method, _, path = name.partition(" ")
             full = prefix.rstrip("/") + ("" if path == "/" else path)
-            connection.execute("UPDATE symbols SET label=? WHERE id=?", (f"{method} {full or '/'}", route_id))
+            label = f"{method} {full or '/'}"
+            # 同一個 router 可掛在多個前綴：label 留第一個，全部前綴都記進 route_aliases 供查詢
+            connection.execute("UPDATE symbols SET label=? WHERE id=? AND label IS NULL", (label, route_id))
+            connection.execute("INSERT INTO route_aliases VALUES (?, ?)", (route_id, label))

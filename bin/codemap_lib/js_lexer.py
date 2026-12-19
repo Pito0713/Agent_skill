@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from typing import List, NamedTuple
 
+from .js_jsx_guard import is_type_parameter_list
+
 
 class Token(NamedTuple):
-    type: str  # id / str / num / p / regex / jsx / jsxend
+    type: str  # id / str / num / p / regex / jsx / jsxend / sepopen / sepclose
     value: str
     line: int
 
@@ -56,6 +58,11 @@ class _Lexer:
         # frame：["code", 未閉合的 { 數] / ["tmpl"] / ["jsx", 已開啟元素數, "tag"|"children"]
         self.stack: list = [["code", 0]]
 
+    def open_expression(self) -> None:
+        """進入 `${`、JSX 的 `{`：之後的 `<` 可能是 JSX、`/` 是 regex。"""
+        self.stack.append(["code", 0])
+        self.emit("sepopen", "", self.line)
+
     # ---- 共用 ----
     def emit(self, kind: str, value: str, line: int) -> None:
         self.tokens.append(Token(kind, value, line))
@@ -68,6 +75,8 @@ class _Lexer:
         if not self.tokens:
             return True
         last = self.tokens[-1]
+        if last.type == "sepopen":
+            return True
         if last.type == "p":
             return last.value in EXPRESSION_START_PUNCT
         return last.type == "id" and last.value in EXPRESSION_START_KEYWORDS
@@ -153,6 +162,8 @@ class _Lexer:
         elif punct == "}":
             if frame[1] == 0 and len(self.stack) > 1:
                 self.stack.pop()  # 結束 ${...} 或 JSX 的 {...}
+                # 分隔相鄰的 JSX 屬性：`a={f}` 之後的 `b={() => 1}` 不能讓 f 看起來像 f()
+                self.emit("sepclose", "", self.line)
                 self.i += 1
                 return
             frame[1] = max(0, frame[1] - 1)
@@ -189,15 +200,17 @@ class _Lexer:
                 continue
             if ch == "`":
                 frame[2].append(src[self.i : j])
-                if len(frame[2]) == 1:  # 沒有 ${} 的 template 視同字串（route、module 路徑）
-                    self.emit("str", frame[2][0], frame[1])
+                # 沒有 ${} 的 template 視同字串（route、module 路徑）；有 ${} 的發空字串當作值。
+                # 行號用結尾行，多行 template（SQL）之後的 ASI 判斷才正確
+                value = frame[2][0] if len(frame[2]) == 1 else ""
                 self.stack.pop()
                 self.advance_to(j + 1)
+                self.emit("str", value, self.line)
                 return
             if src.startswith("${", j):
                 frame[2].extend([src[self.i : j], ""])
                 self.advance_to(j + 2)
-                self.stack.append(["code", 0])
+                self.open_expression()
                 return
             j += 1
         self.advance_to(self.n)
@@ -205,7 +218,11 @@ class _Lexer:
     # ---- JSX ----
     def jsx_can_open(self) -> bool:
         nxt = self.src[self.i + 1 : self.i + 2]
-        return nxt == ">" or (nxt != "" and _is_ident_start(nxt))
+        if nxt == ">":
+            return True
+        if nxt == "" or not _is_ident_start(nxt):
+            return False
+        return not is_type_parameter_list(self.src, self.i)
 
     def read_jsx_tag_name(self) -> None:
         j = self.i
@@ -227,7 +244,7 @@ class _Lexer:
             self.skip_quoted(ch, allow_escape=False)
         elif ch == "{":
             self.i += 1
-            self.stack.append(["code", 0])
+            self.open_expression()
         elif src.startswith("/>", self.i):
             self.i += 2
             self.close_jsx_element(frame, opened=False)
@@ -251,7 +268,7 @@ class _Lexer:
             return
         if src[j] == "{":
             self.i += 1
-            self.stack.append(["code", 0])
+            self.open_expression()
         elif src.startswith("</", j):
             end = src.find(">", j)
             self.advance_to(self.n if end == -1 else end + 1)
