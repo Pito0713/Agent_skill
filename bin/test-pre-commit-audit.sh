@@ -96,6 +96,46 @@ expect "非 shell 檔 → 不檢查" 0 "shell 變數後面緊接多位元組字�
 run_case double-backslash a.sh "echo \"\\\\${DOLLAR}hp${ZH_COMMA}會崩\""
 expect "偶數個反斜線（\\\\\$VAR 仍會展開）→ 照樣提醒" 0 "shell 變數後面緊接多位元組字元" yes
 
+echo "[使用者糾正後的自動修正規則（ADR-039）]"
+run_correction_cases() {
+  local repo="$SANDBOX/corrections" entry
+  local rule='**每次使用者糾正時**，修正根因，加入回歸測試並自動執行。'
+  git init -q "$repo" || return 2
+  mkdir -p "$repo/skills" "$repo/governance" "$repo/bin" || return 2
+  echo '{}' >"$repo/skills/index.json"
+  cp "$SCRIPT_DIR/sync-correction-rule.py" "$repo/bin/" || return 2
+  touch "$repo/bin/validate-skill-index.py" && chmod +x "$repo/bin/validate-skill-index.py" || return 2
+  echo "$rule" >"$repo/governance/enforcement-layers.md"
+  for entry in AGENTS.md GEMINI.md CLAUDE.global.md; do
+    printf '1. 其他規則\n2. %s\n' "$rule" >"$repo/$entry"
+  done
+  git -C "$repo" add . || return 2
+  OUT=$(cd "$repo" && bash "$HOOK" 2>&1); RC=$?
+  expect "三個入口與正本一致" 0 "糾正規則" yes
+
+  echo '2. **每次使用者糾正時**，只評估。' >"$repo/GEMINI.md"
+  git -C "$repo" add GEMINI.md || return 2
+  (cd "$repo" && python3 bin/sync-correction-rule.py --write) || return 2
+  grep -Fxq "2. $rule" "$repo/GEMINI.md" && pass "自動同步保留編號" || fail "自動同步保留編號"
+  OUT=$(cd "$repo" && bash "$HOOK" 2>&1); RC=$?
+  expect "工作區修好但暫存區仍舊 → 擋下" 1 "GEMINI.md" yes
+  git -C "$repo" add GEMINI.md || return 2
+  OUT=$(cd "$repo" && bash "$HOOK" 2>&1); RC=$?
+  expect "修正已 stage → 放行" 0 "糾正規則同步 3/3" yes
+  printf '2. %s\n' "$rule" >>"$repo/AGENTS.md"
+  git -C "$repo" add AGENTS.md || return 2
+  OUT=$(cd "$repo" && bash "$HOOK" 2>&1); RC=$?
+  expect "重複規則 → 擋下" 1 "AGENTS.md" yes
+  cp "$repo/GEMINI.md" "$repo/AGENTS.md"
+  git -C "$repo" add AGENTS.md || return 2
+  git -C "$repo" rm -q --cached CLAUDE.global.md || return 2
+  OUT=$(cd "$repo" && bash "$HOOK" 2>&1); RC=$?
+  expect "缺少全域入口 → 擋下" 1 "CLAUDE.global.md" yes
+}
+run_correction_cases || exit 2
+run_case downstream AGENTS.md "下游專案自己的規則"
+expect "下游專案不檢查全域入口" 0 "糾正規則" no
+
 echo "[改到哪支跑哪支測試（W3 段 1）]"
 # 臨時 repo 要有 skills/index.json 與可執行的 validator 才會走到 TEST_MAP 段；validator 用 stub
 # run_map_case <名稱> <假測試的 exit code> <要 stage 的檔>：bin/test-codex-ro.sh 是假測試，會留下執行標記
@@ -111,6 +151,12 @@ run_map_case() {
   OUT=$(cd "$repo" && bash "$HOOK" 2>&1); RC=$?
   RAN=$([[ -e "$repo/ran" ]] && echo yes || echo no)
 }
+run_map_case downstream-validator 1 AGENTS.md
+expect "下游有 validator 但無同步腳本 → 放行入口變更" 0 "sync-correction-rule.py" no
+echo x >"$SANDBOX/downstream-validator/bin/codex-ro.sh"
+git -C "$SANDBOX/downstream-validator" add bin/codex-ro.sh || exit 2
+OUT=$(cd "$SANDBOX/downstream-validator" && bash "$HOOK" 2>&1); RC=$?
+expect "略過同步檢查仍須攔截其他測試失敗" 1 "相關測試失敗 bin/test-codex-ro.sh" yes
 run_map_case map-fail 1 bin/codex-ro.sh
 expect "對應測試失敗 → 擋下並指出哪支" 1 "相關測試失敗 bin/test-codex-ro.sh" yes
 run_map_case map-pass 0 bin/codex-ro.sh

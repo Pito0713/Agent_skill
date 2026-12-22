@@ -197,6 +197,17 @@ command -v python3 >/dev/null 2>&1 || exit 0
 
 STAGED=$(git diff --cached --name-only 2>/dev/null) || exit 0
 
+# ADR-039：只比對即將提交的規則。保留 GIT_INDEX_FILE，包含部分提交的臨時 index。
+# 下游可能只有 skill validator。缺少同步腳本時只跳過這一項，繼續跑後面的測試。
+if [[ -f "$ROOT/bin/sync-correction-rule.py" ]] &&
+  ! git diff --cached --quiet --no-renames -- AGENTS.md GEMINI.md CLAUDE.global.md \
+    governance/enforcement-layers.md bin/sync-correction-rule.py; then
+  (cd "$ROOT" && python3 bin/sync-correction-rule.py --staged) || {
+    echo "請核對暫存區。已核准的正本修改可用 python3 bin/sync-correction-rule.py --write 同步後再 stage。" >&2
+    exit 1
+  }
+fi
+
 # ── 改到哪支就跑哪支的測試（僅本 repo；工單 W3 段 1，lessons 2026-09-30）──────
 #
 # 為什麼需要它：測試存在但沒有任何東西會自動執行它，紅了也沒人看到（09-30 實證兩週半）。
@@ -209,7 +220,7 @@ STAGED=$(git diff --cached --name-only 2>/dev/null) || exit 0
 TEST_MAP='^bin/(skill-usage\.py|lib_skill_usage\.py|test-skill-usage\.sh)$ test-skill-usage.sh
 ^bin/(skill[-_]health|test-skill-health) test-skill-health.sh
 ^bin/(test-)?knowledge-grep\.sh$ test-knowledge-grep.sh
-^(hooks/pre-commit-audit\.sh|bin/test-pre-commit-audit\.sh)$ test-pre-commit-audit.sh
+^(hooks/pre-commit-audit\.sh|bin/test-pre-commit-audit\.sh|bin/sync-correction-rule\.py)$ test-pre-commit-audit.sh
 ^(hooks/pre-push-email-audit\.sh|bin/test-pre-push-email-audit\.sh)$ test-pre-push-email-audit.sh
 ^(hooks/pre-(commit|push)-[a-z-]+\.sh|bin/(test-)?install-git-hooks\.sh)$ test-install-git-hooks.sh
 ^bin/(validate-skill-index\.py|test-validate-skill-index\.sh)$ test-validate-skill-index.sh
