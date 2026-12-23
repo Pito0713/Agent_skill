@@ -261,12 +261,61 @@
 - 規則：對抗驗證每輪只修阻擋項（以「實際機率 × 後果」判）；LOW 預設列已知限制，不順手擴大啟發式。同一子問題換過兩種做法仍出新 HIGH，就停下問要凍結還是換架構（例如改用真正的 parser）。新規則避免依賴檔案其他位置的內容（全域訊號會讓無關程式互相影響）。
 - 下沉：script，每輪新增 `bin/test_codemap_roundN.py`，並確認它在上一版必定失敗（重建舊版 bin 跑一次），回歸才有客觀證據。
 
+## 2026-12-19 巡檢腳本攔截 POST 造成假錯誤；truncate 裁掉 ::after 點擊層
+- 情境：shopee 前端全頁 UX 巡檢，Playwright 攔截所有非 GET `/api/**` 回 `{}` 以保護 live DB；手機點擊範圍用 `::after` 透明層擴大。
+- 錯誤/風險：批次調價頁顯示「預覽失敗：Cannot read properties of undefined」，差點回報成 bug，實為唯讀的 POST preview 被 mock 回 `{}`。另外 `::after` 點擊層套在有 `truncate`（overflow:hidden）的連結上會被裁掉，點擊範圍沒有變大。
+- 修正：查後端確認該 POST 只計算不寫入，單獨放行後重測無錯。truncate 的連結改用 `py-3 -my-3` 擴大點擊範圍，並以 elementFromPoint 在中心 ±20px 實測命中。
+- 規則：mock 攔截後出現的錯誤，先比對是否發生在被攔截的請求上再下結論；擴大點擊範圍要實測命中點，不能只看 class 有沒有加上。
+- 下沉：script，巡檢腳本的非 GET 白名單明列唯讀端點（如 `*/preview`），錯誤輸出標註是否來自被 mock 的請求。
+
+## 2026-12-20 SwiftUI 預覽通過仍可能開出只有標題列的 AppKit 視窗
+- 情境：WakaWaka Dashboard 的 SwiftUI 預覽與資料測試皆通過，從選單列開啟時實際 NSWindow 只有 1 × 28 點。
+- 錯誤/風險：NSHostingController 關閉自動尺寸後直接裝入視窗，AppKit 採用近零的內容尺寸，並把錯誤 frame 存到下次啟動。
+- 修正：安裝前設定 host.view.frame，安裝後套用內容尺寸與下限。已保存的尺寸無效時恢復預設並置中，合法尺寸則保留。
+- 規則：變更 hosting 或視窗尺寸時，從實際入口開窗，檢查內容範圍、縮放與關閉重開，另覆蓋先前存下的失效尺寸。
+- 下沉：架構。UsageDashboardWindowController.installContent 統一處理尺寸，由 DashboardWindowTests.installingDashboardRecoversCollapsedFrameAndKeepsUserResize 驗證。
+
+## 2026-12-20 `tsc -p .` 在 project references 架構下什麼都不檢查
+- 情境：shopee 前端（Vite 範本），根 `tsconfig.json` 為 `"files": []` 加上 references，多個 session 都用 `npx tsc --noEmit -p .` 當型別檢查。
+- 錯誤/風險：指令永遠 0 錯誤、秒回，實際沒有編譯任何檔案；先前回報的「tsc 通過」全部無效，型別錯誤只會在 build 或執行時才發現。
+- 修正：改用 `npx tsc --noEmit -p tsconfig.app.json`，馬上抓到刪 prop 後殘留的呼叫端錯誤。
+- 規則：專案根 tsconfig 有 `references` 或 `files: []` 時，型別檢查要指名子專案（或 `tsc -b`）；第一次跑時故意放一個型別錯誤確認檢查器真的會報錯。
+- 下沉：script，detect-stack 偵測到根 tsconfig 為 references-only 時，輸出正確的檢查指令。
+
+## 2026-12-20 分多個 commit 時，依賴新檔案的 commit 排在新檔案之前
+- 情境：shopee 一次累積的大改動拆成 3 個 commit（新增商品頁、首頁、共用元件＋列表），先 commit 了只動頁面的兩個。
+- 錯誤/風險：前兩個 commit 引用的 `PageCard`／`StatusTabs` 在第三個 commit 才加入，單獨 checkout 會編譯失敗，`git bisect` 會在這裡壞掉。
+- 修正：`reset --soft` 回基底，依「共用元件 → 使用它的頁面」重排 commit，再用 `git worktree` 逐一 checkout 每個 commit 跑 tsc + eslint 確認。
+- 規則：拆 commit 前先看新增檔案被誰引用，被依賴的放前面；拆完用 worktree 逐 commit 驗證（不碰工作目錄，避免 live DB 等追蹤檔被切換）。
+- 下沉：script，commit 後可跑「逐 commit worktree 型別檢查」小腳本。
+
+## 2026-12-20 手機版清單用 flex-wrap 堆疊，每列換行位置不同而上下對不齊
+- 情境：shopee 共用清單元件，桌機用 CSS grid 對齊欄位，手機改成 `flex flex-wrap` 堆疊。
+- 錯誤/風險：每格寬度跟著內容長短走，「加入出庫」、狀態等在每一列落在不同位置；只截一兩列看起來正常，使用者滑多列才發現。
+- 修正：手機也用 grid，改成固定等寬欄（`repeat(n, minmax(0,1fr))`），名稱 `col-span-full`，欄名放值上方，空格子傳 null 並 `max-md:empty:hidden`。
+- 規則：要跨列對齊的清單，手機也用固定軌道的 grid，不用 flex-wrap；驗證時量多列每格的 left，跨列應只有 n 個不同的 x 值。
+- 下沉：script，版面巡檢腳本加「跨列 left 值集合」檢查。
+
 ## 2026-12-22 共用 pre-commit 不能從一支工具推斷其他工具也存在
 - 情境：下游 repo 有 skills/index.json 和可執行的 validator，但沒有 bin/sync-correction-rule.py。
 - 錯誤/風險：修改 AGENTS.md 時，hook 嘗試執行不存在的同步腳本，誤擋提交並中斷後續檢查。
 - 修正：只在同步腳本存在時執行該項檢查，其餘測試照跑。
 - 規則：共用 hook 每個選用檢查都要獨立確認依賴，涵蓋只安裝部分工具的情境。
 - 下沉：script，無法要求每個下游安裝完整工具集。hooks/pre-commit-audit.sh 以 -f 判斷，bin/test-pre-commit-audit.sh 的 downstream-validator 案例驗證正常放行與其他測試失敗仍攔截。
+
+## 2026-12-22 憑記憶斷言「Opus 5.6 不存在」，實際前一天已發布
+- 情境：使用者問為什麼 `/model` 清單沒有 Opus 5.6。
+- 錯誤/風險：沒有搜尋就照訓練資料回答「這個模型不存在」，但 Opus 5.6 在 2026-12-21 已經發布（晚於知識截止日）。claude-api skill 的觸發條件「never answer from memory」也被略過。
+- 修正：WebSearch 確認已發布，重新回答清單沒有它的原因（Claude Code 版本／方案開放）。
+- 規則：模型或產品的版本、發布、價格、是否存在，一律先搜尋或查官方文件再回答並附來源；知識截止日之後的事不能憑記憶判定「不存在」。
+- 下沉：script。`bin/freshness-guard.py` 掛在 `~/.claude/settings.json` 的 UserPromptSubmit，比對到版本化產品名或時效關鍵字就注入「先 WebSearch」提醒；`bin/test_freshness_guard.py` 修正前 FAILED、修正後 OK。架構層做不到：harness 無法阻止模型直接生成回答，只能在送出前注入上下文。（2026-12-23 更正：回答後可用 Stop hook 要求補查，見 ADR-041。）
+
+## 2026-12-22 先查再答不限於模型版本，涵蓋所有外部事實
+- 情境：上一條修正只針對模型版本，使用者指出新聞等其他外部事實也一樣。
+- 錯誤/風險：只靠關鍵字觸發，換個說法的新聞或事件問題就漏掉，又會憑記憶回答。
+- 修正：`freshness-guard.py` 改成每個 prompt 都注入通用的「先查再答」規則，命中關鍵字時加強標示。
+- 規則：答案取決於 repo 和對話以外的事實時（新聞、事件、發布、版本、價格、文件、API、人物、公司、法規），先搜尋或讀官方文件再回答並附來源。
+- 下沉：script。`bin/test_freshness_guard.py` 加入新聞類案例，並檢查一般 prompt 也會收到通用規則；擴充前 FAILED、擴充後 OK。只靠關鍵字（前一版）做不到，因為說法無法窮舉，所以改成每個 prompt 都注入。
 
 ## 2026-12-23 估算腳本裡的價格比例沒查證，報告也沒標示
 - 情境：為瘦身方案估算可省用量，用腳本重播 30 天 transcript。
