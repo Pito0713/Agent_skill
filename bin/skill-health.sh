@@ -144,10 +144,10 @@ check_a7_downstream_farms() {
   local tool="$REPO/bin/scan-downstream.sh" output
   if [[ "${SKILL_HEALTH_SKIP_DOWNSTREAM:-0}" == "1" ]]; then echo "略過（SKILL_HEALTH_SKIP_DOWNSTREAM=1）"; return 0; fi
   [[ -f "$tool" ]] || { echo "工具不存在：$tool" >&2; return 127; }
-  # stderr（不存在的下游目錄提示）丟棄：缺目錄不是 dangling；真失敗看 exit code
+  # stderr（不存在的下游目錄提示）丟棄：缺目錄不是異常；真失敗看 exit code
   output=$(HOME="$HOME_DIR" bash "$tool" 2>/dev/null) || { echo "scan-downstream.sh 非預期 exit" >&2; return 70; }
-  if [[ "$output" == "✅ 無 dangling" ]]; then echo "下游無 dangling symlink"; return 0; fi
-  echo "下游 skill farm 有 $(printf '%s\n' "$output" | wc -l | tr -d ' ') 個 dangling symlink"
+  if [[ "$output" == "✅ 下游無異常" ]]; then echo "下游連結、載入與 hook 無異常"; return 0; fi
+  echo "下游有 $(printf '%s\n' "$output" | wc -l | tr -d ' ') 項異常"
   printf '%s\n' "$output"
   return 10
 }

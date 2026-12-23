@@ -22,7 +22,7 @@ CHECKS = [
     ("A4", "AGENTS/GEMINI inline 段一致"),
     ("A5", "路由指向的檔案存在"),
     ("A6", "token 預算與 waiver"),
-    ("A7", "下游 skill farm dangling symlink"),
+    ("A7", "下游連結、載入量與 hook"),
     ("A8", "程式檔超過 300 行"),
     ("A9", "SKILL.md 引用路徑存在"),
     ("A10", "repo 狀態"),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UserPromptSubmit hook: search the sources before answering external facts.
+"""Prompt hook for Claude Code, Codex and agy: search the sources before answering external facts.
 
 Why: on 2026-12-22 the agent said "Opus 5.6 does not exist" from memory, but it
 had been released the day before (after the knowledge cutoff). The user asked
@@ -7,7 +7,13 @@ for the rule to cover every external fact (news, events, versions, docs ...),
 not only model versions. Keywords cannot catch every phrasing, so a short
 general rule is injected on every prompt; keyword hits add a stronger flag.
 Fails open: any parsing problem prints nothing and exits 0.
+
+Claude Code and Codex share the UserPromptSubmit contract. agy has no such event:
+it uses PreInvocation, which fires before every model call, so only the first call
+of each question (invocationNum 0) gets the rule.
 """
+from __future__ import annotations
+
 import json
 import re
 import sys
@@ -28,9 +34,11 @@ FRESHNESS_KEYWORDS = re.compile(
 GENERAL_RULE = (
     "Search-first rule: if the answer depends on facts outside this repo and "
     "conversation (news, events, releases, versions, prices, docs, APIs, people, "
-    "companies, laws), run WebSearch or read the official docs BEFORE answering, "
+    "companies, laws), search the web (WebSearch) or read the official docs BEFORE answering, "
     "and cite sources. Never say something does or does not exist from memory; "
-    "your knowledge has a cutoff."
+    "your knowledge has a cutoff. This includes outside numbers used inside scripts "
+    "and estimates (prices, ratios, rates, limits). Mark anything you could not "
+    "check as 未查證 next to the claim."
 )
 STRONG_FLAG = "This prompt very likely needs it. "
 
@@ -40,20 +48,27 @@ def build_context(prompt: str) -> str:
     return (STRONG_FLAG if is_time_sensitive else "") + GENERAL_RULE
 
 
-def main() -> int:
-    try:
-        prompt = json.load(sys.stdin).get("prompt", "")
-    except (json.JSONDecodeError, AttributeError):
-        return 0
-    if not isinstance(prompt, str):
-        return 0
-    output = {
+def build_output(event: dict) -> dict | None:
+    if "invocationNum" in event:  # agy
+        if event["invocationNum"] != 0:
+            return None
+        context = build_context(event.get("lastUserInput") or "")
+        return {"injectSteps": [{"systemMessage": {"systemMessage": context}}]}
+    return {
         "hookSpecificOutput": {
             "hookEventName": "UserPromptSubmit",
-            "additionalContext": build_context(prompt),
+            "additionalContext": build_context(event.get("prompt", "")),
         }
     }
-    print(json.dumps(output))
+
+
+def main() -> int:
+    try:
+        output = build_output(json.load(sys.stdin))
+    except (json.JSONDecodeError, AttributeError, TypeError):
+        return 0
+    if output:
+        print(json.dumps(output))
     return 0
 
 

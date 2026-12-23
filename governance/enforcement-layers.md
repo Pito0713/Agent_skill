@@ -1,7 +1,7 @@
 # 執行力分層設計（Enforcement Layers）
 
 > **狀態：v1 已實作（2026-07-10，使用者核准第 4 節清單後動工，決策記錄 ADR-010）**。觀察期驗收標準見 §6。
-> **⚠️ 2026-07-31 更新（ADR-015，取代下方 ADR-014 註記）**：第 4 節 #1 的 Stop hook 與 #3 的接線 **永久移除，非暫時停用**。`hooks/stop-handoff-check.sh` 已刪除（`hooks/` 目錄隨之消失），7 個下游掛載全部清除完畢（2026-07-31 驗證：全機 grep 無殘留）。**L2 對「交接必落地」這條規則永久放棄**——理由不是實作缺陷，而是原理性的：Stop hook 的觸發源是 harness 生命週期事件（一輪回應結束），而「收工」是使用者的意圖宣告，hook 觀測不到後者。改由純 L1 承擔：使用者說「handoff / 收工 / 交接」才寫，模型只在段落完成時提醒一次、不攔截。
+> **⚠️ 2026-07-31 更新（ADR-015，取代下方 ADR-014 註記）**：第 4 節 #1 的 Stop hook 與 #3 的接線 **永久移除，非暫時停用**。`hooks/stop-handoff-check.sh` 已刪除（`hooks/` 目錄隨之消失），7 個下游掛載當時宣稱全部清除（「全機 grep 無殘留」），**實際漏掉 Shopee 的 `.claude/settings.json`**，2026-12-20 又多出一份帶同樣設定的 `.codex/hooks.json`，兩處到 2026-12-23 才清掉。推測原因是 `.claude/` 被 gitignore，而 `rg` 預設跳過被忽略的檔案（已重現這個漏檢）。現由 `bin/scan-downstream.sh` 檢查 hook 指向的檔案是否存在（ADR-040）。**L2 對「交接必落地」這條規則永久放棄**——理由不是實作缺陷，而是原理性的：Stop hook 的觸發源是 harness 生命週期事件（一輪回應結束），而「收工」是使用者的意圖宣告，hook 觀測不到後者。改由純 L1 承擔：使用者說「handoff / 收工 / 交接」才寫，模型只在段落完成時提醒一次、不攔截。
 > **歷史（ADR-014, 2026-07-27）**：當時決定停用並「保留 dormant」，但**移除下游掛載的動作從未執行**——hook 續活 4 天、6 次 BLOCK 橫跨 3 個專案。教訓見 lessons.md 2026-07-31 條目。
 > 動機：現行防呆全靠文字制度，仰賴模型自主遵守——模型發散或遺忘時規則就失效。本文件規劃把高風險規則**下沉**到確定性腳本（hooks）與乾淨 context 守門員（cop agents）。
 
@@ -14,10 +14,11 @@
 | 層 | 機制 | 強制力來源 | 生效範圍 | 對 AI 判讀的作用 |
 |----|------|-----------|---------|----------------|
 | L1 | 文字制度（rules/ + governance/ + 索引檔） | 模型自主遵守 | **三 harness 全部** | 建立判讀框架；會隨 context 稀釋而失效 |
-| L2 | Hooks（PreToolUse / PostToolUse / Stop） | harness 程式碼層，模型無法繞過 | 僅 Claude Code | 見第 2 節兩型 |
+| L2 | Hooks（PreToolUse / PostToolUse / Stop） | harness 程式碼層，模型無法繞過 | 三 harness 都支援，須各自掛載（ADR-041） | 見第 2 節兩型 |
 | L3 | Cop agents（乾淨 context 守門員） | hook 強制喚醒 + 獨立 context | 僅 Claude Code（Codex/agy 用派工模板模擬） | 去除推理相關性：主模型說服自己的那套推理，cop 沒看過 |
 
-**鐵則：L2/L3 是 L1 的加固層，不是取代層。** Hooks 只在 Claude Code 生效——Codex 與 agy 不吃 `.claude/settings.json`，文字正本是跨 harness 的唯一底線。**禁止因為某規則已有 hook 就從 rules/ 或索引刪掉該規則**（否則另外兩個 harness 立即裸奔）。
+**鐵則：L2/L3 是 L1 的加固層，不是取代層。** Codex 與 agy 也有 hook，但不讀 `.claude/settings.json`：三者的設定檔、事件與輸出格式各自獨立，Codex 的 hook 還要使用者信任才會執行，腳本出錯時也多半直接放行。只掛一處，另外兩個 harness 就沒有這層，所以文字正本仍是跨 harness 的唯一底線。**禁止因為某規則已有 hook 就從 rules/ 或索引刪掉該規則**。
+（2026-12-23 更正：原文寫「Hooks 只在 Claude Code 生效」，與 [Codex](https://learn.chatgpt.com/docs/hooks.md)、[agy](https://antigravity.google/docs/hooks?tab=cli) 官方文件不符。）
 
 ---
 
@@ -80,8 +81,8 @@
 | # | 產物 | 型 | 內容 | 誤報風險 |
 |---|------|-----|------|---------|
 | 1 | ~~`hooks/stop-handoff-check.sh`~~ **已廢止（ADR-015）** | ~~L2 注入~~ | ~~Stop hook：本 session 有 repo 寫入但 latest.md 未更新 → 擋一次~~。實測誤報風險不是「中」而是**必然**：`wrote_repo` 掃整份 transcript、一旦為真就永遠為真，而防重複的 `stop_hook_active` 只在單次 Stop 續跑內有效、跨輪重置 → 每一輪對話結束都再擋一次。檔內「每 session 僅出現一次」的宣稱為假 | ~~中~~ **實為必然誤報** |
-| 2 | `agents/06-governance/handoff-verifier.md` | L3 | 乾淨 context 查核 latest.md：格式合規（maintenance-protocol §6）、與 `git log` 事實對帳、下一步可執行性。**回傳必附證據**（引用行號與 git hash），防主模型抄結論 | — |
-| 3 | ~~接線~~ **已廢止（ADR-015）** | — | ~~專案 `.claude/settings.json` 掛 Stop hook；`inject.sh` 增 `install_stop_hook()`~~。`install_stop_hook()` 已於 ADR-012 重構時移除、ADR-013 拆分後未恢復，**不再恢復**。「指向正本、不複製」的設計本身是對的——正是它讓 ADR-015 能靠一行 kill-switch 同時停掉 7 個掛載。但**不安裝 ≠ 移除既有的**：政策改變後無反注入機制，是 ADR-014 殘留 4 天的根因。改由 `bin/scan-downstream.sh` 唯讀掃描承擔偵測 | — |
+| 2 | `skills/productivity/handoff/references/verifier.md` | L3 | 乾淨 context 查核 latest.md：格式合規（maintenance-protocol §6）、與 `git log` 事實對帳、下一步可執行性。**回傳必附證據**（引用行號與 git hash），防主模型抄結論 | — |
+| 3 | ~~接線~~ **已廢止（ADR-015）** | — | ~~專案 `.claude/settings.json` 掛 Stop hook；`inject.sh` 增 `install_stop_hook()`~~。`install_stop_hook()` 已於 ADR-012 重構時移除、ADR-013 拆分後未恢復，**不再恢復**。「指向正本、不複製」的設計本身是對的——正是它讓 ADR-015 能靠一行 kill-switch 同時停掉 7 個掛載。但**不安裝 ≠ 移除既有的**：政策改變後無反注入機制，是 ADR-014 殘留 4 天的根因。改由 `bin/scan-downstream.sh` 唯讀掃描承擔偵測（2026-12-23 起才真的檢查 hook，之前只查 symlink） | — |
 
 **明確不做**（本批）：
 - **PreToolUse 層攔截／注入**（`~/.claude/settings.json` 已有全域 pretooluse.mjs，擴充攔截規則進該 hook，不另建腳本）

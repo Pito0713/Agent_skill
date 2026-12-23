@@ -59,6 +59,8 @@ check "prompt 前一定是 --（codex 不會把 prompt 當旗標解析）" "$(ta
 grep -qx 'tools.web_search=true' <<<"$ARGS" && fail "沒寫 --web 不開網搜" || pass "沒寫 --web 不開網搜"
 run none --web "搜尋 X"
 has_arg_pair -c tools.web_search=true && pass "--web 才開網搜" || fail "--web 才開網搜"
+# 預設的 cached 只查 OpenAI 的索引、不連外部網站，拿來「查最新」會得到過時資料
+has_arg_pair -c 'web_search="live"' && pass "--web 用即時搜尋，不用快取索引" || fail "--web 用即時搜尋，不用快取索引"
 run none -o "$SANDBOX/out.md" --skip-git-repo-check "p"
 has_arg_pair -o "$SANDBOX/out.md" && pass "-o 原樣傳給 codex" || fail "-o 原樣傳給 codex"
 

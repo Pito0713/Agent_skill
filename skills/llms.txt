@@ -65,12 +65,12 @@ description: Code Review 協調器，自動偵測專案類型，依序執行邏�
 name: security-review
 path: skills/engineering/security-review/SKILL.md
 triggers: 安全審查、OWASP、後端有漏洞嗎、前端安全、XSS、CORS 問題、token 怎麼存
-description: 安全審查協調器，依前後端情境委派對應 security agent，輸出統一報告。
+description: 安全審查協調器，依前後端情境選用審查清單，輸出統一報告。
 
 name: testing-strategy
 path: skills/engineering/testing-strategy/SKILL.md
 triggers: 幫我寫測試、這個怎麼測、test plan、幫我規劃測試
-description: 測試策略設計，只輸出測試計畫文件，不寫程式碼（實作交 test-engineer agent）。
+description: 測試策略設計，只輸出測試計畫文件，不寫程式碼（實作另依 references）。
 
 ---
 
@@ -193,6 +193,11 @@ name: convert-skill
 path: skills/convert-skill/SKILL.md
 triggers: 新增 GitHub Skill、收集這個 skill、把這個加進來
 description: 將 GitHub 原始 workflow/prompt 文件轉換為本專案標準 skill 格式。
+
+name: skill-health
+path: skills/productivity/skill-health/SKILL.md
+triggers: /skill-health、跑模型體檢、完整體檢
+description: 手動執行 Agent_skill 完整體檢（含會花 token 的 B 層模型審查），核對發現後請使用者裁決。
 
 ---
 

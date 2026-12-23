@@ -226,7 +226,11 @@ TEST_MAP='^bin/(skill-usage\.py|lib_skill_usage\.py|test-skill-usage\.sh)$ test-
 ^bin/(validate-skill-index\.py|test-validate-skill-index\.sh)$ test-validate-skill-index.sh
 ^bin/(test-)?worktree-base-check\.sh$ test-worktree-base-check.sh
 ^bin/(project-review\.py|project_review_[a-z]+\.py|install-project-review-schedule\.sh|test-project-review\.sh)$ test-project-review.sh
-^bin/(scan-downstream\.sh|test-fix-3\.sh)$ test-fix-3.sh
+^bin/(scan-downstream\.sh|downstream_checks\.py|test-fix-3\.sh)$ test-fix-3.sh
+^bin/(test_)?downstream_checks\.py$ test_downstream_checks.py
+^bin/(freshness-guard|test_freshness_guard)\.py$ test_freshness_guard.py
+^bin/(idle-session-guard|test_idle_session_guard)\.py$ test_idle_session_guard.py
+^bin/(unverified-claim-guard|test_unverified_claim_guard)\.py$ test_unverified_claim_guard.py
 ^bin/(test-)?codex-ro\.sh$ test-codex-ro.sh
 ^(bin/(test-)?detect-stack\.sh|skills/engineering/coding-workflow-core/SKILL\.md)$ test-detect-stack.sh
 ^bin/(codex-version-check\.sh|verify-app\.py|test-verification\.sh)$ test-verification.sh
@@ -240,14 +244,16 @@ done | sort -u)
 for test_name in $RELATED_TESTS; do
   test_file="$ROOT/bin/$test_name"
   [[ -f "$test_file" ]] || continue
+  runner=bash
+  [[ "$test_name" == *.py ]] && runner=python3
   TEST_OUT=$(cd "$ROOT" && env -u GIT_INDEX_FILE -u GIT_DIR -u GIT_WORK_TREE -u GIT_PREFIX \
-    bash "$test_file" 2>&1) || {
+    "$runner" "$test_file" 2>&1) || {
     echo ""
     echo "${RED}✖ pre-commit 擋下：相關測試失敗 bin/${test_name}${NC}"
     echo ""
     printf '%s\n' "$TEST_OUT" | grep -E 'FAIL|Error|錯誤' | head -n 15 | sed 's/^/  /'
     echo ""
-    echo "  完整輸出：bash bin/${test_name}"
+    echo "  完整輸出：${runner} bin/${test_name}"
     echo "  旁路：git commit --no-verify"
     echo ""
     exit 1

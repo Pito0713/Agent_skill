@@ -94,7 +94,7 @@ def observations(results: dict, review: dict) -> tuple[dict, set[str]]:
                 seen[issue_id(check, key)] = {"title": title, "key": key}
         elif check in ("A5", "A7", "A8", "A9", "A11", "A12") and entry["detail"]:
             for line in entry["detail"]:
-                key = re.sub(r"（\d+）$", "", line) if check == "A8" else line
+                key = re.sub(r"（\d+）$", "", line) if check in ("A7", "A8") else line
                 if check == "A11":
                     key = line.partition(" 實得 ")[0]
                 seen[issue_id(check, key)] = {"title": line, "key": key}

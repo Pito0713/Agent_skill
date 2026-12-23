@@ -197,6 +197,9 @@ bash bin/skill-health.sh                  # 只跑 A 層（零 token）
 bash bin/skill-health.sh --with-review    # A 層 + B 層（呼叫 claude -p，花 token，最長 10 分鐘）
 ```
 
+在 Claude Code 裡輸入 `/skill-health` 等同第二行，另外會核對發現並列出待裁決項目。
+B 層自 2026-12-23 起只有手動入口（ADR-040），排程不再執行。
+
 - 唯讀：不改 repo、不 fetch；唯一的寫入是報告目錄。發現問題仍 exit 0，只出報告。
 - 完成時發 macOS 通知（標題「Skill 體檢」，內容為摘要行與報告路徑）。
 - B 層模型只有 `Read`、`Grep`、`Glob`；`git diff` 與 `skill-usage.py --days 28` 由外層先算好放進 prompt。
@@ -223,7 +226,7 @@ bash bin/skill-health.sh --with-review    # A 層 + B 層（呼叫 claude -p，�
 | `SKILL_HEALTH_NOTIFY` | `on` | 設為 `off` 停用通知 |
 | `SKILL_HEALTH_NOTIFY_CMD` | `osascript` | 取代通知指令，以「標題 內容」呼叫 |
 | `SKILL_HEALTH_KEEP` | `26` | 保留份數 |
-| `SKILL_HEALTH_CLAUDE_CMD` | `claude` | B 層（與安裝腳本解析路徑）用的 claude 指令 |
+| `SKILL_HEALTH_CLAUDE_CMD` | `claude` | B 層用的 claude 指令 |
 | `SKILL_HEALTH_REVIEW_TIMEOUT` | `600` | B 層逾時秒數 |
 | `SKILL_HEALTH_CONTEXT_TIMEOUT` | `60` | B 層 prompt 建構（git diff、skill-usage）逾時秒數 |
 | `SKILL_HEALTH_USAGE_CMD` | 未設（用 `bin/skill-usage.py`） | 取代 skill-usage 指令，以 `--days 28` 呼叫（測試用） |
@@ -239,8 +242,7 @@ bash bin/install-skill-health-schedule.sh --uninstall  # launchctl unload 並刪
 launchctl list | grep agent-skill.health               # 確認已載入
 ```
 
-- 排程：每週二、週五 10:00，執行 `/bin/bash <repo>/bin/skill-health.sh --with-review`；睡眠中錯過會在喚醒後補跑一次。
-- 安裝時以 `command -v claude` 解析 `claude` 所在目錄並寫進 plist 的 `PATH`；找不到 `claude` 會報錯、不安裝。
+- 排程：每週二、週五 10:00，執行 `/bin/bash <repo>/bin/skill-health.sh`（只有 A 層）；睡眠中錯過會在喚醒後補跑一次。
 - launchd 的 stdout／stderr 寫到 `~/.agent-reports/skill-health/launchd.log`。
 - 只在一台機器安裝（見 §6）。更新 repo 位置後要重裝，因為 plist 內是絕對路徑。
 - 測試：`bash bin/test-skill-health.sh`（含 `bin/test-skill-health-b.sh`，全用假 claude／假 launchctl）。

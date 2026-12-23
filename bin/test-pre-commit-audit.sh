@@ -146,6 +146,7 @@ run_map_case() {
   printf '{"skills": []}\n' >"$repo/skills/index.json"
   printf '#!/bin/sh\nexit 0\n' >"$repo/bin/validate-skill-index.py"; chmod +x "$repo/bin/validate-skill-index.py"
   printf 'touch "%s/ran"\necho "  FAIL  假測試案例"\nexit %s\n' "$repo" "$2" >"$repo/bin/test-codex-ro.sh"
+  printf 'import sys\nsys.exit("FAIL python 假測試" if %s else 0)\n' "$2" >"$repo/bin/test_freshness_guard.py"
   mkdir -p "$repo/$(dirname "$3")"; echo x >"$repo/$3"
   git -C "$repo" add "$3" || { echo "fixture 失敗：git add $1" >&2; exit 2; }
   OUT=$(cd "$repo" && bash "$HOOK" 2>&1); RC=$?
@@ -162,6 +163,10 @@ expect "對應測試失敗 → 擋下並指出哪支" 1 "相關測試失敗 bin/
 run_map_case map-pass 0 bin/codex-ro.sh
 expect "對應測試通過 → 放行並回報" 0 "bin/test-codex-ro.sh 通過" yes
 [[ "$RAN" == yes ]] && pass "對應測試真的被執行" || fail "對應測試真的被執行"
+run_map_case map-python-fail 1 bin/freshness-guard.py
+expect "Python 測試用 python3 跑，失敗也擋" 1 "完整輸出：python3 bin/test_freshness_guard.py" yes
+run_map_case map-python-pass 0 bin/freshness-guard.py
+expect "Python 測試通過 → 放行" 0 "bin/test_freshness_guard.py 通過" yes
 run_map_case map-unrelated 1 bin/other.sh
 expect "沒碰到對照表的檔 → 不跑測試、放行" 0 "相關測試失敗" no
 [[ "$RAN" == no ]] && pass "無關檔案不觸發測試" || fail "無關檔案不觸發測試"

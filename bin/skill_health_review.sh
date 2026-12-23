@@ -26,11 +26,14 @@ REVIEW_DECISIONS_FILE="plans/skill-health-check.md"
 REVIEW_DECISIONS_HEADING="## 9. 體檢裁決紀錄"
 REVIEW_DECISIONS_MAX_LINES=150
 
-# 上一份報告（日期早於今天）記錄的 commit；沒有或不合法就不輸出
+# 上一份「B 層有成功執行」的報告（日期早於今天）記錄的 commit；沒有或不合法就不輸出。
+# 排程只跑 A 層（ADR-040），用最近一份報告當基準會漏審兩次 B 層之間的教訓。
 find_previous_report_commit() {
-  local previous
-  previous=$(ls "$REPORT_DIR" 2>/dev/null | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}\.md$' | sort \
-    | awk -v today="$REPORT_DATE.md" '$0 < today' | tail -n 1)
+  local name previous=""
+  for name in $(ls "$REPORT_DIR" 2>/dev/null | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}\.md$' | sort -r \
+    | awk -v today="$REPORT_DATE.md" '$0 < today'); do
+    if grep -q '^<!-- skill-health-json: .*"review": "ok"' "$REPORT_DIR/$name"; then previous="$name"; break; fi
+  done
   [[ -n "$previous" ]] || return 0
   sed -n 's/.*"commit": "\([0-9a-f]\{4,40\}\)".*/\1/p' "$REPORT_DIR/$previous" | head -n 1
 }
@@ -65,7 +68,7 @@ emit_lessons_context() {
   local commit
   commit=$(find_previous_report_commit)
   if [[ -z "$commit" ]]; then
-    echo "（首次執行或上份報告無可用 commit：改提供 governance/lessons.md 最近 ${REVIEW_FALLBACK_LESSON_LINES} 行）"
+    echo "（首次執行或沒有可用的上次 B 層報告：改提供 governance/lessons.md 最近 ${REVIEW_FALLBACK_LESSON_LINES} 行）"
     emit_recent_lessons; return 0
   fi
   if ! git -C "$REPO" cat-file -e "${commit}^{commit}" 2>/dev/null; then

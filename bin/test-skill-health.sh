@@ -62,7 +62,7 @@ EOF
 #!/usr/bin/env bash
 echo '{"fixed_startup_cost":{"subtotal_bytes":100,"budget_bytes":30000,"over_budget":false},"description_threshold":{"limit_bytes":400,"over":[],"stale_waivers":[]}}'
 EOF
-  cp "$REAL_REPO/bin/scan-downstream.sh" "$FAKE_REPO/bin/scan-downstream.sh"
+  cp "$REAL_REPO/bin/scan-downstream.sh" "$REAL_REPO/bin/downstream_checks.py" "$FAKE_REPO/bin/"
   mkdir -p "$FAKE_HOME/.claude" "$FAKE_HOME/.codex" "$FAKE_HOME/.gemini"
   for name in CLAUDE.md AGENTS.md GEMINI.md; do echo "x" >"$FAKE_HOME/Agent_skill/$name"; done
   ln -s "$FAKE_HOME/Agent_skill/CLAUDE.md" "$FAKE_HOME/.claude/CLAUDE.md"
@@ -126,6 +126,7 @@ test_other_checks_flag_problems() {
   assert_contains "❌ A4" "A4 漂移 → ❌"
   assert_contains "❌ A5" "A5 缺檔 → ❌"
   assert_contains "⚠️ A7" "A7 dangling → ⚠️"
+  assert_contains "下游有 1 項異常" "A7 摘要列出項數"
   assert_contains "⚠️ A8" "A8 超過 300 行 → ⚠️"
   assert_contains "⚠️ A9" "A9 引用不存在 → ⚠️"
   assert_contains "skills/demo/long.py（301）" "A8 列出檔案與行數"

@@ -1,7 +1,7 @@
 ---
 name: testing-strategy
 description: |
-  測試策略設計，只輸出測試計畫文件，不寫程式碼（實作交 test-engineer agent）。 觸發：幫我寫測試、這個怎麼測、test plan、幫我規劃測試
+  測試策略設計，只輸出測試計畫文件，不寫程式碼（實作另依 references）。 觸發：幫我寫測試、這個怎麼測、test plan、幫我規劃測試
 metadata:
   trigger: 需要規劃測試策略 / test plan 時觸發
   version: "1.0"
@@ -11,7 +11,7 @@ metadata:
 # Testing Strategy
 
 先策略，後實作。本 skill 只負責**輸出測試計畫**，不寫任何測試程式碼。
-計畫完成後，交由 `agents/05-quality-assurance/test-engineer.md` 執行實作。
+計畫完成後要動手寫測試時，依 `~/Agent_skill/skills/engineering/testing-strategy/references/test-implementation.md` 實作。
 
 ---
 
@@ -75,5 +75,5 @@ metadata:
 
 ### 預估覆蓋率：~X%
 
-→ 交由 test-engineer 依此計畫實作
+→ 依 references/test-implementation.md 實作
 ```

@@ -86,11 +86,11 @@ metadata:
 > 🚫 **CRITICAL GATE**：若發現 CRITICAL 安全問題
 > → 詢問「發現 CRITICAL 安全問題，是否繼續？(y 繼續記錄 / n 停止並輸出問題清單）」
 
-依專案類型選擇 agent：
+依專案類型選清單：
 
 ```
-前端專案 → agents/04-security/frontend-security-auditor.md
-後端專案 → agents/04-security/security-auditor.md
+前端專案 → ~/Agent_skill/skills/engineering/security-review/references/frontend.md
+後端專案 → ~/Agent_skill/skills/engineering/security-review/references/backend.md
 全端專案 → 兩者都執行
 ```
 
@@ -203,8 +203,8 @@ git diff HEAD | ~/Agent_skill/bin/codex-ro.sh --stdin "審查這個 diff，僅�
 | 角色 | 負責 |
 |------|------|
 | Orchestrator（本 skill）| 流程控制、phase 排序、最終裁決 |
-| `security-auditor` | 後端安全深度審查（Phase 2）|
-| `frontend-security-auditor` | 前端安全深度審查（Phase 2）|
+| `security-review` 的 backend 清單 | 後端安全深度審查（Phase 2）|
+| `security-review` 的 frontend 清單 | 前端安全深度審查（Phase 2）|
 | `cli-delegate` 模式 C | 冷啟動獨立交叉驗證，只收原始碼不收初步報告（Phase 5）|
 | 各 rules | 各 phase 審查標準基準 |
 

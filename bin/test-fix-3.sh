@@ -50,7 +50,13 @@ ln -s "$FIXTURE_ROOT/target" "$clean_project/.codex/skills/current-skill"
 dangling_output="$(bash "$REPOSITORY_DIR/bin/scan-downstream.sh" "$dangling_project")"
 assert_contains "$dangling_output" "dangling-project:claude:old-skill -> $FIXTURE_ROOT/missing-target"
 clean_output="$(bash "$REPOSITORY_DIR/bin/scan-downstream.sh" "$clean_project")"
-assert_contains "$clean_output" "✅ 無 dangling"
+assert_contains "$clean_output" "✅ 下游無異常"
+
+# farm 沒斷也要抓得到內容問題（2026-12 Shopee：farm 全綠，假註解多載 57 KB）
+printf '# demo\n# @~/.claude/skills/rules/python.md\n' > "$clean_project/CLAUDE.md"
+fake_output="$(bash "$REPOSITORY_DIR/bin/scan-downstream.sh" "$clean_project")"
+assert_contains "$fake_output" "clean-project:CLAUDE.md"
+[[ "$fake_output" != *"✅"* ]]
 
 echo "PASS: legacy warning is read-only and excludes managed block"
-echo "PASS: downstream scanner reports dangling and clean farms"
+echo "PASS: downstream scanner reports dangling, fake comments and clean farms"

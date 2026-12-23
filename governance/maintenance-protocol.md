@@ -34,7 +34,8 @@
 ## 2. 修改流程（適用所有 🟡 級修改）
 
 ```
-1. 備份：cp <檔案> governance/backups/<檔名>.<YYYY-MM-DD>.bak
+1. 確認有退路：git status --short <檔案> 應為空。有未提交的修改就先分清是誰的，不要混在一起改
+   （改壞了用 git show HEAD:<檔案> 取回；不另存 .bak，ADR-040）
 2. 修改
 3. read-back：重新讀取確認內容完整、無誤刪段落
 4. 重大變更（改變行為的）追加 ADR 到 memory/project-context.md
@@ -78,7 +79,7 @@
 - [ ] 制度檔提到的工具都還可用（agy？subagent 類型？型號還在 §5 表上？）
 - [ ] `python3 bin/validate-skill-index.py` 通過（index / llms / package coverage 一致）
 - [ ] `bash bin/token-budget.sh --strict` 通過（無未核准超標、無失效 waiver；門檻見第 8 節）
-- [ ] governance/backups/ 超過 10 個備份 → 問使用者要不要清舊的
+- [ ] `bash bin/scan-downstream.sh` 無異常（下游的連結、`# @` 假註解、hook 路徑、開場載入量）
 - [ ] 第 7 節的索引防漂移四查
 
 發現漂移 → 事實錯誤照 🟢 級自行修，結構問題照 🟡 級先問。
@@ -107,7 +108,7 @@
   - **明確不觸發**：完成一段工作、告一段落、session 即將結束、剛跑完 commit。不確定算不算 → **不寫**、繼續工作。
   - **主動提醒（取代已移除的 Stop hook 防線）**：完成可交付段落**且**本 session 有 repo 寫入時，可在回應末尾提醒一次「要 handoff 嗎？」——**每 session 至多一次**（除非之後又有新 commit），且僅止於提醒，不得逕自寫入。
   - **唯一合法寫入路徑**是 `handoff` skill；`version-log`（commit）與 session 結束都**不**寫 latest.md。
-  - **L2 執行層已永久移除**：`hooks/stop-handoff-check.sh` 與 7 個下游掛載均已刪除（2026-07-31）。本條純靠 L1 文字約束，三 harness 一致——**沒有任何機制會替你攔截，觸發權完全在使用者手上**。
+  - **L2 執行層已永久移除**：`hooks/stop-handoff-check.sh` 於 2026-07-31 刪除；下游掛載到 2026-12-23 才清完（當時漏掉 Shopee，見 ADR-040）。本條純靠 L1 文字約束，三 harness 一致——**沒有任何機制會替你攔截，觸發權完全在使用者手上**。
 - `<專案>` = 專案根目錄的資料夾名（`basename` 該路徑，例：`~/Agent_skill` → `Agent_skill`）；目錄不存在先 `mkdir -p ~/.agent-sessions/<專案>`
 - **無鎖併發**：同一專案避免同時開兩個「會寫交接」的 session。寫入前先重讀 latest.md——若「最後更新」比你開工時間晚，代表有別的 session 動過 → 把對方內容**合併進來再寫**，禁止整檔覆蓋
 - **寫入者身分**：標頭必填 `> 寫入者：claude | codex | agy`（2026-08-04 起）。事後追查「誰蓋掉誰」靠這一欄，沒有它 git log 只看得到「改了」看不到「誰改的」

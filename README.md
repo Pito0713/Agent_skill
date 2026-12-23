@@ -2,12 +2,12 @@
 
 **三個 AI coding harness 的共用制度正本**（v5.0 起）：Claude Code / Codex / Antigravity（agy）各持一份薄索引，經 symlink 指向本 repo——任何規則只有一個 source of truth。
 
-包含 rules、skills、agents、governance 制度層、memory。
-支援 Orchestrator 模式：單一入口協調多個 skills / agents，完成完整開發流程。
+包含 rules、skills、governance 制度層、memory。
+支援 Orchestrator 模式：單一入口協調多個 skills，完成完整開發流程。
 
 ```
                          ~/Agent_skill（唯一正本）
-        rules/  skills/<category>/<name>/SKILL.md  governance/  agents/
+        rules/  skills/<category>/<name>/SKILL.md  governance/
                                   │
                   ┌───────────────┼───────────────┐
              setup-claude     setup-codex     setup-agy      ← bin/ 各 harness adapter
@@ -44,7 +44,12 @@ preflight，全數通過才進 install，任一失敗即零寫入中止（ADR-01
 │   ├── validate-skill-index.py        # index / llms.txt / package / adapter 四方一致性
 │   ├── gen-skill-frontmatter.py       # 由 index.json 生成各 SKILL.md 的 frontmatter description
 │   ├── install-git-hooks.sh           # 在下游安裝指向 hooks/ 正本的 git hook wrapper
-│   ├── scan-downstream.sh             # 唯讀掃描下游 skill farm 的 dangling symlink
+│   ├── scan-downstream.sh             # 唯讀掃描下游：斷掉的連結、`# @` 假註解、失效 hook、開場載入量
+│   ├── downstream_checks.py           # 上一項的內容檢查
+│   ├── freshness-guard.py             # 提問時的 hook（三 harness）：外部事實先查再答
+│   ├── unverified-claim-guard.py      # Stop hook（Claude）：講了外部事實卻沒查，要求補查一次
+│   ├── idle-session-guard.py          # hook：對話閒置滿 24 小時提醒重開（只提醒不攔截）
+│   ├── skill-health.sh                # 體檢：A 層（排程、零 token）；--with-review 加 B 層（手動，/skill-health）
 │   ├── skill-usage.py                 # Skill 使用統計掃描器（唯讀，ADR-018）
 │   ├── lib_skill_usage.py             # skill-usage.py 的 transcript 抽取與彙總核心
 │   ├── token-budget.sh                # 制度層 token 成本量測入口（計劃書目標 A）
@@ -92,26 +97,6 @@ preflight，全數通過才進 install，任一失敗即零寫入中止（ADR-01
 │   │   └── _shared/mentor-protocol.md # 四個 mentor-* 的共用協定正本（非 package，執行時不載入）
 │   ├── investing/<name>/SKILL.md      # 投資分析 packages
 │   └── lifestyle/<name>/SKILL.md      # 生活與廚藝 packages（cooking-flow）
-│
-├── deprecated/                        # 停用 skill 存放區（在 skills/ 樹外，不進 index、不被 symlink）
-│   ├── README.md                      # 停用政策、現有清單、復用流程
-│   └── <name>/SKILL.md                # 保留原內容 + 頂端停用 banner（ADR-025）
-│
-├── agents/                            # 專責 subagents（被 Orchestrator 協調）
-│   ├── 01-core-development/
-│   │   ├── api-architect.md           # API 設計專家
-│   │   ├── backend-engineer.md        # 後端工程師
-│   │   └── frontend-engineer.md       # 前端工程師（Tailwind / Form / Routing）
-│   ├── 02-language-specialists/
-│   │   ├── typescript-expert.md       # TS 型別系統專家
-│   │   └── python-expert.md           # Python 專家（FastAPI / pytest）
-│   ├── 04-security/
-│   │   ├── security-auditor.md        # 後端快速安全掃描（PR/commit 前）
-│   │   ├── owasp-reviewer.md          # OWASP 整體合規報告（上線前 / security sprint）
-│   │   └── frontend-security-auditor.md # 前端資安審計（XSS / CORS / CSP / PII）
-│   └── 05-quality-assurance/
-│       ├── test-engineer.md           # 測試工程師（依計畫實作，不設計策略）
-│       └── e2e-tester.md              # E2E 測試（Playwright）
 │
 ├── sources/
 │   └── registry.md                    # GitHub skill 來源登記清單
@@ -191,6 +176,15 @@ package 化之後全部失效，且 Claude Code 對不存在的 `@` 路徑靜默
 `bin/validate-skill-index.py` 負責防止兩者 coverage 漂移。
 
 `.codex/hooks.json` 不分發到下游：目前 hook 契約未穩定，避免覆蓋專案設定。
+
+「先查再答」的 hook 掛在使用者層，換機器時要手動加回：
+
+| 工具 | 設定檔 | 事件 → 腳本 |
+|------|--------|------------|
+| Claude Code | `~/.claude/settings.json` | `UserPromptSubmit` → `freshness-guard.py`；`Stop` → `unverified-claim-guard.py` |
+| Codex | `~/.codex/hooks.json` | `UserPromptSubmit` → `freshness-guard.py`；新增或修改後要在 `/hooks` 信任 |
+| agy | `~/.gemini/config/hooks.json` | `PreInvocation` → `freshness-guard.py` |
+
 `~/.agents/skills` 視為 legacy discovery root，本流程不讀寫或刪除。
 
 ---
@@ -314,12 +308,12 @@ rules      agents  ⏭      codex 交叉驗證
 
 | Orchestrator | 觸發詞 | 協調資源 |
 |------|------|------|
-| `new-feature.md` | 「新增功能」、「實作 X」 | api-architect、backend/frontend-engineer、testing-strategy、documentation、codex |
-| `code-review.md` | 「code review」、「PR review」 | security-auditor、frontend-security-auditor、testing、git、codex（Phase 1.5 過度設計掃描已內聯）|
+| `new-feature.md` | 「新增功能」、「實作 X」 | 自帶 references（API 設計、實作要點）、testing-strategy、documentation、codex |
+| `code-review.md` | 「code review」、「PR review」 | security-review 的 backend / frontend 清單、testing、git、codex（Phase 1.5 過度設計掃描已內聯）|
 | `debug-flow.md` | 「bug」、「為什麼錯」、「找不到原因」 | debug、codex 模式B/C（Phase 2 具體舉例已內聯）|
-| `deploy-prep.md` | 「要上線了」、「deploy 前」 | code-review、security-auditor、e2e-tester、version-log、codex |
-| `security-review.md` | 「安全審查」、「OWASP」、「XSS」、「前端安全」 | security-auditor、frontend-security-auditor、owasp-reviewer |
-| `ui-design-flow.md` | 「規劃 UI」、「設計這個頁面」、「資訊架構」、「wireframe」、「視覺風格」 | 自身三模式 A/B/C + references/design-patterns.md、frontend-engineer、api-architect、codex |
+| `deploy-prep.md` | 「要上線了」、「deploy 前」 | code-review、security-review 清單、testing-strategy 的 E2E 段、version-log、codex |
+| `security-review.md` | 「安全審查」、「OWASP」、「XSS」、「前端安全」 | 自帶三份清單：backend、frontend、owasp（Top 10:2025） |
+| `ui-design-flow.md` | 「規劃 UI」、「設計這個頁面」、「資訊架構」、「wireframe」、「視覺風格」 | 自身三模式 A/B/C + references/design-patterns.md、new-feature 的 references、codex |
 | `onboarding.md` | 「接手專案」、「幫我了解這個 repo」 | codex 模式B、ui-design-flow 模式 A、handoff |
 
 ---
@@ -329,7 +323,7 @@ rules      agents  ⏭      codex 交叉驗證
 靈感來自 [Ponytail](https://github.com/DietrichGebert/ponytail)，針對本專案重新設計的「最小化實作」規範。
 
 > **v5.10（ADR-025）起不再是獨立 skill**：`lazyengineer` 與 `lazyengineer-review` 兩份
-> 使用統計皆為 0，內容已內聯進 `code-review` 的 Phase 1.5，原檔留在 `deprecated/`。
+> 使用統計皆為 0，內容已內聯進 `code-review` 的 Phase 1.5，原檔在 git 歷史（ADR-040）。
 > 本節保留下方的決策梯與實測數據作為設計依據，觸發方式見「使用方式」。
 
 ### 決策梯
@@ -489,3 +483,4 @@ rules      agents  ⏭      codex 交叉驗證
 | v5.10 | 2026-08-25 | 依使用統計停用 7 個 skill、合併 5 個，39 → 28（ADR-025）：`bin/skill-usage.py --days 0`（窗口 3 週）顯示只有 9 個 skill 曾被主動選用（`inv > 0`）、15 個三指標全零，使用者裁決停用 `coding-workflow` / `concrete-example` / `feedback-loop` / `lazyengineer` / `lazyengineer-review` / `mentor-society` / `academic-mentor`，並把 `information-architecture` + `wireframing` + `ui-visual-design` 收成 `ui-design-flow` 三模式（查表移入 `references/design-patterns.md`）、`obsidian-query` + `rag-search` 收成 `knowledge-search`（`--source` 參數）。**「停用」只能是移出索引，加 lifecycle 標記無效**——validator 用 `skills/**/SKILL.md` 與 index 雙向比對（放 `skills/` 內就 FAIL），且 link farm 照 index 建 symlink，標記改變不了可見性；因此檔案搬到 `skills/` 樹外的 `deprecated/`，index 與 llms.txt 各刪一筆，`setup.sh` 的 `prune_orphan_entries` 清掉兩個 farm 共 12 個殘留 entry。委派點一律內聯不留 `deprecated/` 路徑：debug-flow Phase 2 收下具體舉例的格式選擇表與雙方案輸出、code-review Phase 1.5 收下五 tag 表與六關決策梯；學術路由收斂為四個專科 mentor，四個都不匹配→一般回答不硬套 mentor 模式（原 society 的三條方法論限制留在 `_shared/mentor-protocol.md` §11.2 表下）。**實測**：固定開場成本 25,432 → **23,171** bytes（−2,261，−8.9%，佔門檻 84.8% → 77.2%），降幅全來自 description（10,761 → 8,496，−21.0%）；維護 inventory 194,051 → 160,687（−17.2%）；waiver 8 → 6 筆。連帶修掉三處寫死斷言：`test-skill-usage.sh` 的 skill 數與 fixture、`test-token-budget.sh` 的 waiver 清單／`pass` 數／成本字串（換上新 baseline）與越界 padding（`5000` → `30000 - subtotal + 1000`，寫死的 padding 在成本下降後會靜默失效，讓「超標是勸告不是硬牆」永遠測不到）。驗證：validator PASS 28、`token-budget --strict` exit 0、`test-skill-usage.sh` 與 `test-token-budget.sh` 皆 ALL TESTS PASSED、`setup.sh` 重新接線 28 skills。**同批修掉掃描器低估**：`lib_skill_usage.py` 的路徑 regex 字元類不含 `$`，`$HOME/...` 從第二字元起算、抓到的 `HOME/...` 被判為相對路徑而靜默進 unresolved，實測歸戶後 coding-workflow-core read 19→20、cli-delegate 6→7、code-review edit 0→1 |
 | v5.11 | 2026-09-30 | 新增 tw-market-rotation（大盤量能＋類股輪動），skills 28 → 29：TWSE MI_INDEX（`type=ALLBUT0999` 一次含類股指數／大盤成交／漲跌家數）＋ BFIAMU 類股成交金額 ＋ t187ap03_L 產業別，算大盤狀態（量能比 × 5 日寬度 → 充足／普通／不足）與類股 RRG 近似象限、成交比重變化；**所有數字走 script，stdlib only，不引入 pandas-ta（一年無正式版）**。openapi `twtazu_od` 實測資料停在 2026-06-05，禁用。母類股（電子工業、化學生技醫療等）排除以免比重重複計算；兩資料源類股命名不一致，以產業代碼為 key。與 tw-stock-tracker 以共用 DB 契約表整合（不互相 import）：predictions 新增 `market_state`／`sector_quadrant`（冪等 migration），`report` 尾端追加分組命中率，**不影響六維評分**——待對帳證明有預測力再議。證據基率：產業動能有學術支持（Moskowitz & Grinblatt 1999），景氣循環輪替偏弱（Stangl et al. 2009），總經本版不納入。驗證：unittest 14＋5 全過、實跑 TWSE 回補 60 交易日（約 7 分鐘，暫存 DB）、tracker 舊版 report 輸出前 24 行逐字不變、validator PASS 29、`token-budget --strict` exit 0 |
 | v5.12 | 2026-12-22 | 收到糾正後預設修正根因並接入回歸檢查（ADR-038、039）。新增三個全域入口的同步工具，pre-commit 比對暫存區。下游缺少同步腳本時只略過該項檢查。 |
+| v5.13 | 2026-12-23 | 依實際用量瘦身（ADR-040）。下游掃描改查實際載入內容與 hook，修掉 Shopee 開場多載的 77 KB。B 層模型體檢移出排程，改由 `/skill-health` 手動執行。`agents/` 併入使用它的 skill，OWASP 編號更正為 2025 版。刪除 `governance/backups/` 與 `deprecated/`，codemap 凍結到 2027 年 1 月底再決定去留。新增閒置 24 小時提醒。codex 委派搜尋改用即時結果（原本查的是快取索引）。先查再答的提醒納入腳本與估算裡的外部數字，並擴及 Codex 與 agy；Claude Code 另加回答後檢查（ADR-041）。 |

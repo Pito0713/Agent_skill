@@ -31,7 +31,7 @@
 ## 第 2 名：最容易失焦 — 長鏈 Orchestrator 沒有外部錨點
 
 **症狀**
-- Orchestrator 鏈可以很長（new-feature → api-architect → backend-engineer → testing-strategy → test-engineer → documentation → version-log；其中 api-architect 等是 `agents/` 目錄下的 prompt 定義檔，不是 harness subagent 類型）。弱模型走到中段會忘記初始需求，開始「看起來很忙但不收斂」。
+- Orchestrator 鏈可以很長（new-feature → API 設計 → 實作 → testing-strategy → 寫測試 → documentation → version-log）。弱模型走到中段會忘記初始需求，開始「看起來很忙但不收斂」。
 - 「回應前先讀 rules/」這類開放式指令會誘發讀檔迴圈：讀檔 → 看到新名詞 → 再讀檔，永遠不動手。
 - 「完成」的定義存在模型腦中而非檔案裡，context 一長就漂移。
 

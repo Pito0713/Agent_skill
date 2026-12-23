@@ -1121,3 +1121,54 @@ ADR-033 已規定犯錯後的修正順序。使用者希望每次糾正都觸發
 使用者核准把 ADR-038 的評估升級為當次任務直接執行。三個全域入口由 `governance/enforcement-layers.md` §3b 提供同一條規則，`bin/sync-correction-rule.py --write` 同步既有條文。維護協議 §3 的另排實作選項只適用於其他教訓。
 
 辨識糾正與選擇設計仍由 agent 核對事實與授權範圍。可判定的錯誤用專案自身的回歸檢查攔截。本 repo 的 pre-commit 比對 Git index 內的正本與三個入口，防止部分提交造成規則漂移。它無法觀測對話，也不會自動修改暫存區。
+
+---
+
+## ADR-040：依實際用量瘦身，把檢查對準真正載入的內容（2026-12-23）
+
+**背景**：用近 30 天的 transcript 重算用量，Shopee 佔 42%、維護本 repo 佔 32%。體檢回報常駐 25,725 bytes、一切正常，
+但 Shopee 開場實際載入 101,047 bytes。原因是 CLAUDE.md 用「# @路徑」當註解，而 Claude Code 只略過 code span 與
+fenced block，標題行裡的 `@` 照樣載入。ADR-015 刪掉的 Stop hook 也還掛在 Shopee，30 天失敗 183 次。
+
+**決策**：
+- `bin/scan-downstream.sh` 加查假註解、hook 指向的檔案是否存在、transcript 記錄的實際載入量（上限 30,000 bytes）。
+  transcript 格式未公開，讀不到就略過。
+- 對話閒置滿 24 小時才提醒重開（`bin/idle-session-guard.py`），只提醒、不攔截、不寫交接，沿用 ADR-015。
+  門檻由使用者裁決，原提案為 1 小時。
+- **自動壓縮門檻不調低**。使用者裁決：壓縮會丟失細節，省下的用量不值得。
+- 超過 3 個月沒用過的 plugin 與 connector 才停用。agy 最後使用是 10-24，保留。
+- B 層模型體檢移出排程，改由使用者執行 `/skill-health`。該 skill 設 `disable-model-invocation: true`，模型不會自行啟動。
+  B2 的比較基準同時改為「上一份有成功執行 B 層的報告」，否則兩次手動審查之間的教訓會漏審。
+- 刪除 `governance/backups/`（71 檔）與 `deprecated/`（12 個 skill）。修改制度檔改以 git 為退路。
+  取回方式：`git show de48bd9:deprecated/<name>/SKILL.md`、`git show de48bd9:governance/backups/<檔名>`。
+- `agents/` 併入使用它的 skill 的 `references/`：安全清單進 `security-review`，API 設計與實作要點進 `new-feature`，
+  測試實作進 `testing-strategy`，交接查核員進 `handoff`。省略通用教學與 `rules/` 已有的內容。
+  原檔標示 OWASP 2025，編號卻是 2021 版，已依[官方清單](https://owasp.org/Top10/2025/)更正。
+- codemap 凍結，2027 年 1 月底依實際使用決定去留（見 `governance/TODO.md`）。
+
+**不動**：skill 數量（30 個描述合計約佔用量 1%）、tw-stock-tracker、交接流程、pre-commit。
+
+**數字更正（2026-12-23）**：初稿的比例用「快取讀取一律 0.1 倍」計算，那是沒查證的假設。官方定價中 Opus 5.5／5.6 是 0.05 倍
+（https://platform.claude.com/docs/en/about-claude/pricing）。本 ADR 的比例已依官方價重算；決策不受影響。
+
+**取捨**：B 層不再定期執行，路由歧義與教訓下沉的問題要等使用者手動跑才會發現。歷史 ADR 與 handoff 內
+指向 `agents/`、`deprecated/`、`governance/backups/` 的路徑保留原樣，不回頭改史。
+
+---
+
+## ADR-041：外部事實在回答後再檢查一次（2026-12-23）
+
+**背景**：`freshness-guard.py` 每次提問都提醒先查再答，仍有漏網：模型可以不照做。制度檔又誤寫「Hooks 只在 Claude Code 生效」，
+使用者 12-22 據此決定 Codex 與 agy 維持原樣；官方文件顯示兩者都支援 hook，已請使用者重新裁決。
+
+**決策**（使用者核准）：
+- Claude Code 加 Stop hook `bin/unverified-claim-guard.py`：回答講到產品版本是否存在或最新、稅率、價格，而本輪沒查、
+  也沒附來源或「未查證」，就要求補查一次。`claude -p` 不處理，因為它只輸出最後一則，補查會換掉原本的結果。
+- Codex 與 agy 掛上同一支 `freshness-guard.py`，掛載位置見 README。
+
+**與 ADR-015 不衝突**：當時廢除 Stop hook，是因為「收工」是使用者的意圖，hook 觀測不到。這裡判斷的是回答文字與工具紀錄，都觀測得到。
+
+**依據**：用歷史對話重播，443 則回答觸發 12 則（2.7%），約 7 則確實是沒查證的外部事實，包含「Opus 5.6 不存在」那次；其餘多半是使用者自己的費率設定。
+改用小模型判斷則是 157 則標記 62 則，誤報太多，不採用。
+
+**取捨**：抓不到藏在腳本裡的假設、這幾類以外的事實，以及附了不相關連結的回答。

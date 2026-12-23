@@ -95,7 +95,7 @@ metadata:
 三個模式跑完後，依確認的 wireframe + 視覺規格交接前端：
 
 ```
-委派 agents/01-core-development/frontend-engineer.md
+依 ~/Agent_skill/skills/engineering/new-feature/references/implementation.md 的前端段實作
 ```
 
 交接內容：
@@ -108,7 +108,7 @@ metadata:
 [ ] API 串接需求（對應模式 A 的 endpoint 結構）
 ```
 
-**若需要 API 設計** → 同步觸發 `agents/01-core-development/api-architect.md`。
+**若需要 API 設計** → 同步依 `~/Agent_skill/skills/engineering/new-feature/references/api-design.md` 設計。
 
 > ⏭ 跳過交接：使用者只要設計規格 / 有工程師自行看 wireframe 實作 / 本次目的是探索研究。
 
@@ -172,6 +172,6 @@ codex 驗證：[通過 / 發現 N 個 UX 問題已調整 / 未啟用]
 |------|------|
 | 本 skill | 模式判斷、三個模式的執行、設計決策整合 |
 | `references/design-patterns.md` | 模式選項與規格查表（單一事實來源）|
-| `frontend-engineer` | 實作交接 |
-| `api-architect` | API 設計（若需要）|
+| `new-feature` 的 implementation 參考 | 實作交接 |
+| `new-feature` 的 api-design 參考 | API 設計（若需要）|
 | `cli-delegate` 模式 C | UX 合理性驗證 |

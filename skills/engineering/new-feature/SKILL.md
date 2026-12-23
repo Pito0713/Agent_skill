@@ -51,7 +51,7 @@ metadata:
 > - 使用者確認「複用既有 API，無需新增 endpoint」
 > - Phase 0 偵測為純前端專案（無任何後端設定檔）
 
-委派 `agents/01-core-development/api-architect.md`：
+依 `~/Agent_skill/skills/engineering/new-feature/references/api-design.md`：
 
 ```
 [ ] 定義 endpoint 路徑與 HTTP method
@@ -66,14 +66,8 @@ metadata:
 
 ## Phase 3：實作計畫
 
-依涉及範圍，列出需要建立 / 修改的檔案：
-
-```
-後端  → agents/01-core-development/backend-engineer.md
-前端  → agents/01-core-development/frontend-engineer.md
-型別  → agents/02-language-specialists/typescript-expert.md（TS 專案）
-Python → agents/02-language-specialists/python-expert.md（Python 專案）
-```
+依涉及範圍，列出需要建立 / 修改的檔案。前後端的檢查清單在 `~/Agent_skill/skills/engineering/new-feature/references/implementation.md`，
+語言規範以 Phase 0 載入的 `rules/` 為準。
 
 實作順序（由內而外）：
 ```
@@ -116,13 +110,13 @@ Python → agents/02-language-specialists/python-expert.md（Python 專案）
 > - 本次變更行數 < 15 行且為純設定調整（非邏輯修改）
 
 委派 `skills/engineering/testing-strategy/SKILL.md` 設計測試策略，
-再依規模委派 `agents/05-quality-assurance/test-engineer.md` 執行：
+再依 `~/Agent_skill/skills/engineering/testing-strategy/references/test-implementation.md` 實作：
 
 ```
-[ ] 撰寫 unit test（核心邏輯）← test-engineer
-[ ] 撰寫 integration test（API 層）← test-engineer
+[ ] 撰寫 unit test（核心邏輯）
+[ ] 撰寫 integration test（API 層）
 [ ] 涵蓋 happy path + error case + edge case
-[ ] 若有 UI → 委派 agents/05-quality-assurance/e2e-tester.md
+[ ] 若有 UI → 關鍵 journey 補 E2E（同一份參考的 E2E 段）
 ```
 
 ---
@@ -207,11 +201,9 @@ codex 驗證：[通過 / 發現 N 個問題已修正 / 未啟用]
 | 角色 | 負責 Phase |
 |------|------|
 | Orchestrator（本 skill）| 全流程控制、決策、整合 |
-| `api-architect` | Phase 2 API 設計 |
-| `backend-engineer` | Phase 3-4 後端實作 |
-| `frontend-engineer` | Phase 3-4 前端實作 |
-| `typescript-expert` / `python-expert` | Phase 3-4 語言專項問題 |
-| `testing-strategy` + `test-engineer` + `e2e-tester` | Phase 5 測試 |
+| `references/api-design.md` | Phase 2 API 設計 |
+| `references/implementation.md` | Phase 3-4 前後端實作 |
+| `testing-strategy`（含實作參考） | Phase 5 測試 |
 | `documentation` | Phase 6 文件 |
 | `version-log` | Phase 7 版本記錄 |
 | `cli-delegate` | Phase 7 交叉驗證 |

@@ -2,7 +2,7 @@
 # codex-ro.sh — codex 唯讀委派的唯一入口（計劃書 plans/t6-bash-extraction.md C4）
 #
 # 用法：codex-ro.sh [--web] [--stdin] [-o 輸出檔] [-C 目錄] [--skip-git-repo-check] [--] "<prompt>"
-#   --web     開網路搜尋（cli-delegate 模式 A）
+#   --web     開即時網路搜尋（cli-delegate 模式 A）
 #   --stdin   把本程式的 stdin 餵給 codex（例：git diff | codex-ro.sh --stdin "審查 <stdin> …"）
 #   -o FILE   只把最後一則訊息寫到 FILE（codex --output-last-message）
 #
@@ -51,7 +51,9 @@ command -v "$CODEX_COMMAND" >/dev/null 2>&1 || {
 }
 
 arguments=(exec -s read-only -c project_doc_max_bytes=0)
-$use_web && arguments+=(-c tools.web_search=true)
+# 只開 tools.web_search 時模式仍是預設的 cached：查 OpenAI 的索引、不連外部網站，會拿到過時資料
+# （https://developers.openai.com/codex/config-reference 的 web_search）
+$use_web && arguments+=(-c tools.web_search=true -c 'web_search="live"')
 [[ ${#passthrough[@]} -gt 0 ]] && arguments+=("${passthrough[@]}")
 # prompt 前一律加 --：否則以 - 開頭的 prompt 會被 codex 當成旗標（例：--dangerously-*、-cproject_doc_max_bytes=…）
 arguments+=(-- "$prompt")

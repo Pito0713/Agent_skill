@@ -65,9 +65,9 @@ git status            # 確認無未提交的變更
 依專案類型執行：
 
 ```
-後端 → agents/04-security/security-auditor.md
-前端 → agents/04-security/frontend-security-auditor.md
-合規 → agents/04-security/owasp-reviewer.md（重大版本上線時執行）
+後端 → ~/Agent_skill/skills/engineering/security-review/references/backend.md
+前端 → ~/Agent_skill/skills/engineering/security-review/references/frontend.md
+合規 → ~/Agent_skill/skills/engineering/security-review/references/owasp.md（重大版本上線時執行）
 ```
 
 重點確認：
@@ -90,7 +90,7 @@ git status            # 確認無未提交的變更
 >
 > ⚡ **無 DB Migration 精簡模式**：跳過 migration 相關 checklist 三項
 
-委派 `agents/05-quality-assurance/e2e-tester.md`：
+E2E 部分依 `~/Agent_skill/skills/engineering/testing-strategy/references/test-implementation.md`：
 
 ```
 [ ] 所有現有測試通過
@@ -207,9 +207,9 @@ codex 驗證：[通過 / 發現 N 個風險，已處理 N 個 / 未啟用]
 |------|------|
 | Orchestrator（本 skill）| 全流程控制、BLOCKER 裁決 |
 | `code-review.md` | Phase 1 完整 code review |
-| `security-auditor` | Phase 2 後端安全合規 |
-| `frontend-security-auditor` | Phase 2 前端安全合規 |
-| `owasp-reviewer` | Phase 2 合規報告（重大版本）|
-| `e2e-tester` | Phase 3 關鍵 journey 驗證 |
+| `security-review` 的 backend 清單 | Phase 2 後端安全合規 |
+| `security-review` 的 frontend 清單 | Phase 2 前端安全合規 |
+| `security-review` 的 owasp 清單 | Phase 2 合規報告（重大版本）|
+| `testing-strategy` 的實作參考 | Phase 3 關鍵 journey 驗證 |
 | `version-log` | Phase 5 版本記錄 |
 | `cli-delegate` 模式 C | Phase 6 上線風險交叉驗證 |

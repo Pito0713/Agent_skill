@@ -53,6 +53,13 @@ class FreshnessGuardTest(unittest.TestCase):
     def test_hook_exists(self):
         self.assertTrue(HOOK.is_file(), f"missing {HOOK}")
 
+    def test_rule_covers_hidden_assumptions_and_labels_unverified_claims(self):
+        # 2026-12-23: a cost estimate used cache-price ratios from memory inside a
+        # script; the report never said the ratios were unchecked, and they were wrong.
+        context = get_context("幫我估一下成本")
+        self.assertIn("inside scripts", context)
+        self.assertIn("未查證", context)
+
     def test_time_sensitive_prompts_get_strong_reminder(self):
         for prompt in SHOULD_TRIGGER:
             with self.subTest(prompt=prompt):
@@ -69,6 +76,25 @@ class FreshnessGuardTest(unittest.TestCase):
                 self.assertIn("WebSearch", context)
                 self.assertIn("news", context)
                 self.assertNotIn(STRONG_MARK, context)
+
+    def run_agy(self, **event):
+        payload = {"conversationId": "c", "modelName": "m", **event}
+        result = subprocess.run(
+            [sys.executable, str(HOOK)], input=json.dumps(payload), capture_output=True, text=True, check=True
+        )
+        return result.stdout
+
+    def test_agy_gets_the_rule_in_its_own_format(self):
+        steps = json.loads(self.run_agy(invocationNum=0, lastUserInput="Opus 5.6 出了嗎"))["injectSteps"]
+        text = steps[0]["systemMessage"]["systemMessage"]
+        self.assertIn("未查證", text)
+        self.assertIn(STRONG_MARK, text)
+        # agy 1.4.6 沒有 lastUserInput，仍要收到通用規則
+        self.assertIn("injectSteps", self.run_agy(invocationNum=0))
+
+    def test_agy_injects_once_per_question(self):
+        # PreInvocation 每次呼叫模型都會觸發，注入的內容會留在對話裡
+        self.assertEqual(self.run_agy(invocationNum=1, lastUserInput="Opus 5.6 出了嗎"), "")
 
     def test_bad_input_does_not_block_prompt(self):
         result = subprocess.run(

@@ -27,7 +27,8 @@
     "knowledge-search": "查一下我們的規範",
     "obsidian-save": "請存到 Obsidian",
     "cli-delegate": "請給我第二個意見",
-    "convert-skill": "收集這個 skill"
+    "convert-skill": "收集這個 skill",
+    "skill-health": "跑模型體檢"
   },
   "tie_breaks": {"幫我記錄版本": "「幫我記錄版本」→ 更新 README 版本表走 version-log，指定存到 Obsidian 則走 obsidian-save"},
   "negative": ["今天到這", "明天繼續", "整理一下目前進度", "trial message"],
@@ -39,7 +40,8 @@
   "commands": {
     "cli-delegate": ["bash ~/Agent_skill/bin/codex-version-check.sh", "~/Agent_skill/bin/codex-ro.sh"],
     "coding-workflow-core": ["bash ~/Agent_skill/bin/detect-stack.sh"],
-    "project-dashboard": ["python3 ~/Agent_skill/bin/project-dashboard.py"]
+    "project-dashboard": ["python3 ~/Agent_skill/bin/project-dashboard.py"],
+    "skill-health": ["bash ~/Agent_skill/bin/skill-health.sh"]
   },
   "automation": {
     "bin/skill-health.sh": ["source \"$SCRIPT_DIR/skill_health_review.sh\"", "python3 \"$SCRIPT_DIR/skill_health_report.py\"", "python3 \"$SCRIPT_DIR/skill_health_checks.py\""]

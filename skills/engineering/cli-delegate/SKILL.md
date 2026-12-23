@@ -46,7 +46,7 @@ codex 的安全邊界是**逐次旗標**，不是設定檔。**不要直接寫 `
 |------|------|------|
 | （固定） | `-s read-only` | sandbox 唯讀，codex 不能寫檔、不能改 repo |
 | （固定） | `-c project_doc_max_bytes=0` | **不載入 AGENTS.md**——見下方警告 |
-| `--web` | `-c tools.web_search=true` | **只有模式 A 才加**，開啟網路搜尋 |
+| `--web` | `-c tools.web_search=true -c web_search="live"` | **只有模式 A 才加**，開啟即時網路搜尋（預設的 cached 只查索引，會過時）|
 | `--stdin` | 繼承 stdin | 沒寫就是 `</dev/null` |
 | `-o FILE` / `-C DIR` / `--skip-git-repo-check` | 原樣傳遞 | 其他旗標一律拒絕（exit 2）|
 
