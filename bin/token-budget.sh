@@ -40,8 +40,8 @@
 #
 # ── token 估算 ─────────────────────────────────────────────────────
 #
-#   一律 bytes ÷ 3.5，**Anthropic 口徑**，非 Codex / agy 的 token 數，
-#   僅供參考顯示。制度門檻一律用 bytes（計劃書 §4 目標 B）。
+#   一律 bytes ÷ 2.2（2026-12-24 本機實測，見 token_budget_spec.py），**Anthropic 口徑**，
+#   非 Codex / agy 的 token 數，僅供參考顯示。制度門檻一律用 bytes（計劃書 §4 目標 B）。
 #   **禁止用 tiktoken 估 Claude token**——那是 OpenAI 的 tokenizer，
 #   對 Claude 低估約 15–20%，程式碼與非英文更嚴重。
 #   --exact 走 Anthropic count_tokens，但**只涵蓋常駐 rules**，

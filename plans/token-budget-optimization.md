@@ -167,7 +167,7 @@ frontmatter.description == index.description + " 觸發：" + index.triggers    
 - 依 §1.1 規格輸出三類成本，**分開呈現、不加總**
 - bytes 為精確值，零外部依賴
 - token 數僅供參考顯示，**必須標註估算法與 provider**。預設沿用 `bytes ÷ 3.5` 並在輸出寫明
-  「Anthropic 估算，非 Codex/agy 的 token 數」
+  「Anthropic 估算，非 Codex/agy 的 token 數」（2026-12-24 起改用實測的 2.2，ADR-043）
 - 偵測到 `ANTHROPIC_API_KEY` 時可選用 `count_tokens`；**無 key 必須正常運作**（此為驗收條件，
   API 路徑本身不是）
 - baseline 存 **`plans/baselines/`**，非 `governance/`（後者全域屬 🟡，寫入需事前同意）

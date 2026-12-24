@@ -13,8 +13,10 @@ import os
 import re
 from datetime import date
 
-# bytes ÷ 3.5，Anthropic 口徑估算。僅供參考顯示，制度門檻一律用 bytes。
-TOKEN_DIVISOR = 3.5
+# 每個 token 約 2.2 bytes：2026-12-24 用本機 552 筆工具輸出實測，中位數 2.21。原本的 3.5 會少報 37%。
+# 比例會隨 tokenizer 與中英文比例改變，重量方式見 plans/skill-usage-ledger.md §8。
+# 僅供參考顯示，制度門檻一律用 bytes。
+TOKEN_DIVISOR = 2.2
 DELIMITER = b"---"
 INDENT = b"  "
 ENTRY_FILE = "CLAUDE.md"
