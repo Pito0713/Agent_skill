@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skill_snippet_checks import snippet_errors  # noqa: E402
 from token_budget_spec import (  # noqa: E402
-    SpecError, extract_description, split_frontmatter, waiver_error,
+    SpecError, compose_description, extract_description, split_frontmatter, waiver_error,
 )
 
 # Fields that must stay identical between index.json and llms.txt. Anything else
@@ -21,7 +21,6 @@ ROUTING_FIELDS = ("name", "path", "triggers", "description")
 OPTIONAL_FIELDS = {"lifecycle", "description_waiver"}
 # Structural reasons a skill is not expected to show up in usage statistics.
 LIFECYCLE_VALUES = {"resident", "reference", "meta", "critical-on-demand"}
-SEPARATOR = " 觸發："
 HOOK_CANONICAL = "hooks/pre-commit-audit.sh"
 
 
@@ -35,17 +34,16 @@ def frontmatter_description_errors(
     """
     errors: list[str] = []
     for entry in skills:
-        name = entry.get("name", "?")
-        for field in ("description", "triggers"):
-            if SEPARATOR.strip() in entry.get(field, ""):
-                errors.append(f"{name}: index.json 的 {field} 含分隔符「觸發：」")
-        expected = f"{entry.get('description', '')}{SEPARATOR}{entry.get('triggers', '')}"
         try:
+            expected = compose_description(entry)
             data = (repository / entry["path"]).read_bytes()
             frontmatter, _ = split_frontmatter(data, entry["path"])
             actual = extract_description(frontmatter, entry["path"])
         except (SpecError, OSError) as error:
             errors.append(f"{entry['path']}: {error}")
+            continue
+        except KeyError as error:
+            errors.append(f"{entry['path']}: index.json 缺 {error} 欄位")
             continue
         if actual != expected:
             errors.append(

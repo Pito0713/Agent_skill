@@ -1,7 +1,7 @@
 ---
 name: deploy-prep
 description: |
-  上線前安全檢查協調器，涵蓋 build / 環境變數 / migration / rollback 確認。 觸發：要上線了、deploy 前、release 前、上線檢查、準備 deploy、要 release 了
+  觸發：要上線了、deploy 前、release 前、上線檢查、準備 deploy、要 release 了。 上線前安全檢查協調器，涵蓋 build / 環境變數 / migration / rollback 確認
 metadata:
   trigger: 上線 / deploy / release 前系統性檢查
   version: "1.0"

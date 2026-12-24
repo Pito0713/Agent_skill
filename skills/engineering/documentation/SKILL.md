@@ -1,7 +1,7 @@
 ---
 name: documentation
 description: |
-  撰寫技術文件，支援 README / API docs / runbook / inline 說明。 觸發：幫我寫文件、更新 README、API docs、建立 runbook、寫 API docs
+  觸發：幫我寫文件、更新 README、API docs、建立 runbook、寫 API docs。 撰寫技術文件，支援 README / API docs / runbook / inline 說明
 metadata:
   trigger: 撰寫 README / API docs / runbook / ADR 時觸發
   version: "1.0"

@@ -1,7 +1,7 @@
 ---
 name: ui-design-flow
 description: |
-  UI 設計協調器，三模式：A 資訊架構、B 版面骨架 wireframe、C 視覺規格（顏色字型間距）。單一模式可獨立跑，三段串起來即完整頁面設計流程。 觸發：規劃 UI、設計這個頁面、UI 架構、幫我規劃導航、這些功能怎麼分類、資訊架構、IA、API 路由結構、頁面結構、wireframe、視覺風格、UI 風格建議
+  觸發：規劃 UI、設計這個頁面、UI 架構、幫我規劃導航、這些功能怎麼分類、資訊架構、IA、API 路由結構、頁面結構、wireframe、視覺風格、UI 風格建議。 UI 設計協調器，三模式：A 資訊架構、B 版面骨架 wireframe、C 視覺規格（顏色字型間距）。單一模式可獨立跑，三段串起來即完整頁面設計流程
 metadata:
   trigger: 規劃頁面／功能 UI；也涵蓋單獨要 IA、wireframe 或視覺規格的情況
   version: "2.0"

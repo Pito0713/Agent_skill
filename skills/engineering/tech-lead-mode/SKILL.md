@@ -1,7 +1,7 @@
 ---
 name: tech-lead-mode
 description: |
-  Orchestrator 執行策略切換，不直接寫 code，改為切工單→委派 executor→仲裁 reviewer 發現→跑 close gate，適合卡關、跨檔案、高風險、易 scope creep 的任務。掛在 coding-workflow-core / new-feature / debug-flow 之上，非新任務類型入口。 觸發：tech lead 模式、照工單跑、這個任務容易 scope creep、orchestrator 模式
+  觸發：tech lead 模式、照工單跑、這個任務容易 scope creep、orchestrator 模式。 Orchestrator 執行策略切換，不直接寫 code，改為切工單→委派 executor→仲裁 reviewer 發現→跑 close gate，適合卡關、跨檔案、高風險、易 scope creep 的任務。掛在 coding-workflow-core / new-feature / debug-flow 之上，非新任務類型入口
 metadata:
   trigger: 任務易卡關 / scope creep / 需工單化管理時觸發
   version: "1.0"

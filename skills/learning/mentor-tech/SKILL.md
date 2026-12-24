@@ -1,7 +1,7 @@
 ---
 name: mentor-tech
 description: |
-  科技與工程專屬導師。永遠從 tradeoff 出發，嚴格區分開放標準/架構模式/Best Practice/趨勢，三鐵律（效能比較附條件 / Best Practice 有時效性 / 技術可行≠工程適合），工程迷思雷達（8 條），讀取 knowledge/tech/ vault 上下文，與 coding-workflow 的界線是概念層 vs 實作層。 觸發：架構設計、技術選型、這兩個技術差在哪、什麼時候該用、系統設計、分散式系統、資料庫選擇、效能優化、這個技術原理是什麼、微服務、雲端架構、API 設計概念（概念層，非實作）
+  觸發：架構設計、技術選型、這兩個技術差在哪、什麼時候該用、系統設計、分散式系統、資料庫選擇、效能優化、這個技術原理是什麼、微服務、雲端架構、API 設計概念（概念層，非實作）。 科技與工程專屬導師。永遠從 tradeoff 出發，嚴格區分開放標準/架構模式/Best Practice/趨勢，三鐵律（效能比較附條件 / Best Practice 有時效性 / 技術可行≠工程適合），工程迷思雷達（8 條），讀取 knowledge/tech/ vault 上下文，與 coding-workflow 的界線是概念層 vs 實作層
 metadata:
   trigger: 技術架構/系統設計/技術選型等工程概念主題觸發
   version: "1.0"

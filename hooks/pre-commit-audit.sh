@@ -228,6 +228,7 @@ TEST_MAP='^bin/(skill-usage\.py|lib_skill_(usage|tally)\.py|skill_ledger\.py|tes
 ^(hooks/pre-(commit|push)-[a-z-]+\.sh|bin/(test-)?install-git-hooks\.sh)$ test-install-git-hooks.sh
 ^bin/(validate-skill-index\.py|skill_snippet_checks\.py|test-validate-skill-index\.sh)$ test-validate-skill-index.sh
 ^bin/(test_)?skill_snippet_checks\.py$ test_skill_snippet_checks.py
+^(bin/(gen-skill-frontmatter|validate-skill-index|token_budget_spec|test_skill_description_format)\.py|skills/index\.json)$ test_skill_description_format.py
 ^bin/(test-)?worktree-base-check\.sh$ test-worktree-base-check.sh
 ^bin/(project-review\.py|project_review_[a-z]+\.py|install-project-review-schedule\.sh|test-project-review\.sh)$ test-project-review.sh
 ^bin/(scan-downstream\.sh|downstream_checks\.py|test-fix-3\.sh)$ test-fix-3.sh

@@ -1,7 +1,7 @@
 ---
 name: coding-workflow-core
 description: |
-  實作任何功能的強制四階段流程（理解→計畫→實作→驗證）與 commit 前 checklist。 觸發：每次 session 自動生效（常駐）
+  觸發：每次 session 自動生效（常駐）。 實作任何功能的強制四階段流程（理解→計畫→實作→驗證）與 commit 前 checklist
 metadata:
   trigger: 每次 session 涉及程式碼實作時自動生效（常駐）
   version: "1.0"

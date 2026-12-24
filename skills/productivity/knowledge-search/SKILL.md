@@ -1,7 +1,7 @@
 ---
 name: knowledge-search
 description: |
-  知識檢索，--source 決定搜哪裡：knowledge（repo 規範庫）、vault（Obsidian 筆記）、both（預設）。片段一律標來源路徑，沒命中就明說沒有。 觸發：查知識庫、rag、查一下我們的規範、這個我們有沒有記錄、有沒有相關規範、查我的筆記、Obsidian 有沒有記錄、之前有記過嗎、查歷史筆記
+  觸發：查知識庫、rag、查一下我們的規範、這個我們有沒有記錄、有沒有相關規範、查我的筆記、Obsidian 有沒有記錄、之前有記過嗎、查歷史筆記。 知識檢索，--source 決定搜哪裡：knowledge（repo 規範庫）、vault（Obsidian 筆記）、both（預設）。片段一律標來源路徑，沒命中就明說沒有
 metadata:
   trigger: 需要先查既有知識（repo knowledge/ 或 Obsidian vault）再回答時觸發
   version: "1.1"

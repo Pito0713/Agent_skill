@@ -1,7 +1,7 @@
 ---
 name: security-review
 description: |
-  安全審查協調器，依前後端情境選用審查清單，輸出統一報告。 觸發：安全審查、OWASP、後端有漏洞嗎、前端安全、XSS、CORS 問題、token 怎麼存
+  觸發：安全審查、OWASP、後端有漏洞嗎、前端安全、XSS、CORS 問題、token 怎麼存。 安全審查協調器，依前後端情境選用審查清單，輸出統一報告
 metadata:
   trigger: 安全審查 / OWASP 疑慮 / 前端安全機制詢問時觸發
   version: "1.0"

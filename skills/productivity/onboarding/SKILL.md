@@ -1,7 +1,7 @@
 ---
 name: onboarding
 description: |
-  新專案接手協調器，系統性了解架構、依賴、核心邏輯。 觸發：接手新專案、幫我了解這個 repo、我剛加入這個專案、幫我看這個 codebase（只是恢復上次工作狀態走 smart-init）
+  觸發：接手新專案、幫我了解這個 repo、我剛加入這個專案、幫我看這個 codebase（只是恢復上次工作狀態走 smart-init）。 新專案接手協調器，系統性了解架構、依賴、核心邏輯
 metadata:
   trigger: 剛加入新專案需系統性了解架構與技術堆疊時觸發
   version: "1.0"

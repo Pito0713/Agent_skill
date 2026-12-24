@@ -1,7 +1,7 @@
 ---
 name: version-log
 description: |
-  commit 前記錄版本號與變更摘要到 README.md 的版本紀錄表。 觸發：更新版本、記錄版本、準備 commit、version log
+  觸發：更新版本、記錄版本、準備 commit、version log。 commit 前記錄版本號與變更摘要到 README.md 的版本紀錄表
 metadata:
   trigger: commit 前需記錄版本號與變更摘要時觸發
   version: "1.0"

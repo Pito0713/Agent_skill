@@ -1,7 +1,7 @@
 ---
 name: project-dashboard
 description: |
-  讀取 ~/.agent-sessions/ 下所有專案的 latest.md，並對各專案 repo 現跑 git，輸出含「交接落後」的跨專案總覽表。 觸發：project dashboard、看一下所有專案、跨專案狀態、專案總覽
+  觸發：project dashboard、看一下所有專案、跨專案狀態、專案總覽。 讀取 ~/.agent-sessions/ 下所有專案的 latest.md，並對各專案 repo 現跑 git，輸出含「交接落後」的跨專案總覽表
 metadata:
   trigger: 需要跨專案進度總覽時觸發
   version: "2.0"

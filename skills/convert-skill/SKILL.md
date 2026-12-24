@@ -1,7 +1,7 @@
 ---
 name: convert-skill
 description: |
-  將 GitHub 原始 workflow/prompt 文件轉換為本專案標準 skill 格式。 觸發：新增 GitHub Skill、收集這個 skill、把這個加進來
+  觸發：新增 GitHub Skill、收集這個 skill、把這個加進來。 將 GitHub 原始 workflow/prompt 文件轉換為本專案標準 skill 格式
 metadata:
   trigger: skills/_inbox/ 有新原始文件待轉換為標準 skill 格式時觸發
   version: "1.0"
@@ -49,7 +49,7 @@ metadata:
 ---
 name: <kebab-case 名稱>
 description: |
-  <一句話能力定位，說清楚「做什麼」> 觸發：<觸發詞，頓號分隔，必要時附消歧義條款>
+  觸發：<觸發詞，頓號分隔，必要時附消歧義條款>。 <一句話能力定位，說清楚「做什麼」>
 metadata:
   trigger: <一行簡短情境描述，勿整串複製 llms.txt 觸發詞>
   version: "1.0"
@@ -84,7 +84,8 @@ metadata:
 
 ```
 [ ] frontmatter 完整（name、description、metadata: trigger/version/last_updated）
-[ ] description = 一句話定位 + 「觸發：」觸發詞清單，**不列內部步驟**
+[ ] description = 「觸發：」觸發詞清單 + 一句話定位，**不列內部步驟**
+      （觸發詞放前面，因為 skill 清單太長時，Claude Code 會從描述尾端截斷）
       （步驟屬 body。description 每個 session 常駐載入，body 只在觸發時才付費）
 [ ] description ≤ 400 bytes；超過須具名 waiver 並附理由（承載跨 skill 分流條款者常見）
 [ ] description 的「觸發：」段與 `skills/index.json` 的 `triggers` 欄**逐字一致**
@@ -114,7 +115,7 @@ mv skills/_inbox/<filename>.md skills/<category>/<new-name>/SKILL.md
 
 ```
 [ ] skills/index.json            → name / path / triggers / description（正本，先寫這份）
-[ ] SKILL.md frontmatter         → description = index 的 description + " 觸發：" + index 的 triggers
+[ ] SKILL.md frontmatter         → description 不手寫，跑 python3 ~/Agent_skill/bin/gen-skill-frontmatter.py --write
 [ ] skills/llms.txt              → 在對應分類區塊加入 name / path / triggers / description
                                     （分類歸屬只存在於本檔，index.json 無 category 欄）
 [ ] python3 ~/Agent_skill/bin/validate-skill-index.py
@@ -139,7 +140,7 @@ Output a list of issues with severity.
 ---
 name: review-code
 description: |
-  審查程式碼品質與安全性，輸出分級問題清單。 觸發：幫我 review 這段、檢查這段程式碼有沒有問題、code review 一下
+  觸發：幫我 review 這段、檢查這段程式碼有沒有問題、code review 一下。 審查程式碼品質與安全性，輸出分級問題清單
 metadata:
   trigger: 程式碼品質 / 安全性審查時觸發
   version: "1.0"

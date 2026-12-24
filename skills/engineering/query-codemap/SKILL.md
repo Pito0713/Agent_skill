@@ -1,7 +1,7 @@
 ---
 name: query-codemap
 description: |
-  用自建 codemap（純 Python 標準庫）查詢 repo 程式碼圖譜：呼叫者、被呼叫者、影響範圍、受影響測試、循環 import。 觸發：codemap、程式碼地圖、誰呼叫了這個函式、這個函式呼叫了什麼、改這個會影響哪裡、影響範圍、blast radius、哪些測試受影響、循環 import
+  觸發：codemap、程式碼地圖、誰呼叫了這個函式、這個函式呼叫了什麼、改這個會影響哪裡、影響範圍、blast radius、哪些測試受影響、循環 import。 用自建 codemap（純 Python 標準庫）查詢 repo 程式碼圖譜：呼叫者、被呼叫者、影響範圍、受影響測試、循環 import
 metadata:
   trigger: 已建 .codemap 索引的 repo 中問結構性問題（呼叫鏈 / 影響範圍 / 受影響測試）時觸發
   version: "2.3"

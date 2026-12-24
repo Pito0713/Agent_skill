@@ -1,7 +1,7 @@
 ---
 name: new-feature
 description: |
-  新功能開發協調器，從需求確認 → API 設計 → 實作 → 測試 → 文件 → 版本記錄的完整流程。 觸發：新增功能、實作 X、建立 Y 功能、我要做 Z、幫我做一個功能、新增 feature
+  觸發：新增功能、實作 X、建立 Y 功能、我要做 Z、幫我做一個功能、新增 feature。 新功能開發協調器，從需求確認 → API 設計 → 實作 → 測試 → 文件 → 版本記錄的完整流程
 metadata:
   trigger: 開發全新功能 / 新增 API 或 UI 功能時觸發
   version: "1.0"

@@ -1,7 +1,7 @@
 ---
 name: skill-health
 description: |
-  手動執行 Agent_skill 完整體檢（含會花 token 的 B 層模型審查），核對發現後請使用者裁決。 觸發：/skill-health、跑模型體檢、完整體檢
+  觸發：/skill-health、跑模型體檢、完整體檢。 手動執行 Agent_skill 完整體檢（含會花 token 的 B 層模型審查），核對發現後請使用者裁決
 disable-model-invocation: true
 metadata:
   trigger: 使用者輸入 /skill-health 時執行；模型不主動觸發

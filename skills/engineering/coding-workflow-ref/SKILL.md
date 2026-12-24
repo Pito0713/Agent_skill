@@ -1,7 +1,7 @@
 ---
 name: coding-workflow-ref
 description: |
-  常見實作模式速查手冊（API endpoint / React 元件 / bug 修復）。 觸發：查實作模式、怎麼寫 API、component 怎麼做、有沒有範本
+  觸發：查實作模式、怎麼寫 API、component 怎麼做、有沒有範本。 常見實作模式速查手冊（API endpoint / React 元件 / bug 修復）
 metadata:
   trigger: 新增 API endpoint / React 元件 / bug fix 時查閱標準步驟
   version: "1.0"

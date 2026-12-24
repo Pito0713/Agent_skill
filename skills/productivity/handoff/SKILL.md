@@ -1,7 +1,7 @@
 ---
 name: handoff
 description: |
-  將當前對話壓縮成交接文件，供下一個 session 或 agent 接手。 觸發：handoff、收工、交接（僅此三詞；近似說法一律反問確認；完成一段工作／session 結束／剛 commit 都不觸發）
+  觸發：handoff、收工、交接（僅此三詞；近似說法一律反問確認；完成一段工作／session 結束／剛 commit 都不觸發）。 將當前對話壓縮成交接文件，供下一個 session 或 agent 接手
 metadata:
   trigger: 使用者明確說出 handoff / 收工 / 交接 時觸發；近似說法反問確認
   version: "2.1"

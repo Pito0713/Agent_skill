@@ -1,7 +1,7 @@
 ---
 name: smart-init
 description: |
-  初始化新的工作 session，讀取專案記憶建立工作上下文（完整接手新專案請走 onboarding）。 觸發：session 開始、開始新工作、幫我初始化、smart init
+  觸發：session 開始、開始新工作、幫我初始化、smart init。 初始化新的工作 session，讀取專案記憶建立工作上下文（完整接手新專案請走 onboarding）
 metadata:
   trigger: session 開始需快速建立工作 context 時觸發
   version: "1.0"

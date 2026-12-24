@@ -1,7 +1,7 @@
 ---
 name: testing-strategy
 description: |
-  測試策略設計，只輸出測試計畫文件，不寫程式碼（實作另依 references）。 觸發：幫我寫測試、這個怎麼測、test plan、幫我規劃測試
+  觸發：幫我寫測試、這個怎麼測、test plan、幫我規劃測試。 測試策略設計，只輸出測試計畫文件，不寫程式碼（實作另依 references）
 metadata:
   trigger: 需要規劃測試策略 / test plan 時觸發
   version: "1.0"

@@ -19,6 +19,10 @@ from datetime import date
 TOKEN_DIVISOR = 2.2
 DELIMITER = b"---"
 INDENT = b"  "
+# 觸發詞放最前面：清單超量時，Claude Code 從描述尾端截，切在後段最後一個空白（ADR-045）。
+# 句號後的空白是刻意留的切點，拿掉會連觸發詞一起截掉。
+TRIGGER_LABEL = "觸發："
+FULL_STOP = "。"
 ENTRY_FILE = "CLAUDE.md"
 INDEX_FILE = "skills/index.json"
 WAIVER_PATTERN = re.compile(
@@ -116,6 +120,16 @@ def extract_description(frontmatter: list[bytes], label: str) -> str:
     if not value.strip():
         raise SpecError(f"{label}: description 內容為空")
     return value.decode("utf-8")
+
+
+def compose_description(entry: dict) -> str:
+    """index.json 的兩個欄位合成 frontmatter 的 description，格式只在這裡定義。"""
+    for field in ("description", "triggers"):
+        if TRIGGER_LABEL in entry[field]:
+            raise SpecError(f"{entry['name']}: index.json 的 {field} 不能含「{TRIGGER_LABEL}」")
+    # 說明結尾的句號移到觸發詞後面，總長才不會比舊格式多
+    capability = entry["description"].removesuffix(FULL_STOP)
+    return f"{TRIGGER_LABEL}{entry['triggers']}{FULL_STOP} {capability}"
 
 
 def read_index(repo: str) -> list[dict]:

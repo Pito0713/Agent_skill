@@ -1,7 +1,7 @@
 ---
 name: obsidian-save
 description: |
-  將本次對話重點整理成結構化筆記存入 Obsidian vault，自動分類並標注標籤。需先設定 VAULT_PATH。 觸發：記起來、存到 Obsidian、幫我記錄、結束並儲存、整理我的 Obsidian、分類 inbox
+  觸發：記起來、存到 Obsidian、幫我記錄、結束並儲存、整理我的 Obsidian、分類 inbox。 將本次對話重點整理成結構化筆記存入 Obsidian vault，自動分類並標注標籤。需先設定 VAULT_PATH
 metadata:
   trigger: 對話出現值得存檔的知識或使用者要求記錄時觸發
   version: "1.0"

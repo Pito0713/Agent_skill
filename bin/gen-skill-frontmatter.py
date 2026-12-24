@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """從 skills/index.json 生成各份 SKILL.md 的 frontmatter description。
 
-計劃書目標 D'。`index.json` 是 frontmatter description 的 canonical source；
-生成規則（2026-08-07 實測 38/38 成立）：
-
-    frontmatter.description == index.description + " 觸發：" + index.triggers
+計劃書目標 D'。`index.json` 是 frontmatter description 的 canonical source，
+生成規則見 `token_budget_spec.compose_description`。
 
 ── 強制規約（計劃書 §3.2）─────────────────────────────────────────────
 
@@ -34,28 +32,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from token_budget_spec import (  # noqa: E402
-    DELIMITER, INDENT, SpecError, read_index, split_frontmatter,
+    DELIMITER, INDENT, SpecError, compose_description, read_index, split_frontmatter,
 )
-
-SEPARATOR = " 觸發："
-
-
-def expected_description(entry: dict) -> str:
-    """index.json 的兩個欄位合成 frontmatter 該有的 description。"""
-    return f"{entry['description']}{SEPARATOR}{entry['triggers']}"
-
-
-def assert_separator_unique(entry: dict) -> None:
-    """反向 split 依賴「index 的兩個欄位都不含分隔符」。現況 38/38 成立。
-
-    不檢查就會在有人把「觸發：」寫進 description 時靜默切錯。
-    """
-    for field in ("description", "triggers"):
-        if SEPARATOR.strip() in entry[field]:
-            raise SpecError(
-                f"{entry['name']}: index.json 的 {field} 含分隔符「觸發：」，"
-                f"會讓反向 split 產生歧義"
-            )
 
 
 def locate_description_block(frontmatter: list[bytes], label: str) -> tuple[int, int]:
@@ -100,11 +78,10 @@ def process(repo: str, write: bool) -> tuple[list[str], list[str]]:
     """回傳（有差異的 skill, 已寫入的 skill）。"""
     differing, written = [], []
     for entry in read_index(repo):
-        assert_separator_unique(entry)
         path = os.path.join(repo, entry["path"])
         with open(path, "rb") as handle:
             data = handle.read()
-        rebuilt = rebuild(data, expected_description(entry), entry["path"])
+        rebuilt = rebuild(data, compose_description(entry), entry["path"])
         if rebuilt == data:
             continue
         differing.append(entry["path"])

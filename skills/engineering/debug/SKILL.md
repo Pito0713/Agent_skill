@@ -1,7 +1,7 @@
 ---
 name: debug
 description: |
-  系統性除錯工作流程：重現→收集→假設→驗證→修復。debug-flow 的 Phase 1 執行依據。 觸發：（一般不直接觸發，由 debug-flow 協調載入）
+  觸發：（一般不直接觸發，由 debug-flow 協調載入）。 系統性除錯工作流程：重現→收集→假設→驗證→修復。debug-flow 的 Phase 1 執行依據
 metadata:
   trigger: debug-flow Phase 1 依據；或直接描述錯誤症狀時參考
   version: "1.0"
