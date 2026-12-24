@@ -489,3 +489,4 @@ rules      agents  ⏭      codex 交叉驗證
 | v5.13 | 2026-12-23 | 依實際用量瘦身（ADR-040）。下游掃描改查實際載入內容與 hook，修掉 Shopee 開場多載的 77 KB。B 層模型體檢移出排程，改由 `/skill-health` 手動執行。`agents/` 併入使用它的 skill，OWASP 編號更正為 2025 版。刪除 `governance/backups/` 與 `deprecated/`，codemap 凍結到 2027 年 1 月底再決定去留。新增閒置 24 小時提醒。codex 委派搜尋改用即時結果（原本查的是快取索引）。先查再答的提醒納入腳本與估算裡的外部數字，並擴及 Codex 與 agy；Claude Code 另加回答後檢查（ADR-041）。 |
 | v5.14 | 2026-12-24 | 修好 skill 文件裡照抄會失敗的指令（ADR-042）。每次呼叫 shell 都是新的程序，文件卻依賴前一段設的變數或目錄，共 49 處。照抄執行時，`knowledge-search` 搜不到 vault 筆記，4 份 mentor 列不出既有筆記。`validate-skill-index.py` 新增檢查，pre-commit 會擋下同類寫法。 |
 | v5.15 | 2026-12-24 | 讓 skill 用量紀錄可信（ADR-043）。統計工具會指出讀不到的 Codex 壓縮紀錄，不再顯示成沒用過；使用者輸入的 `/名稱` 另外計算。體檢新增 A13，記下每份 skill 的最後使用日，看得到日期的由 18 份變 26 份。token 估算改用實測的 2.2 bytes/token。 |
+| v5.16 | 2026-12-24 | 改掉 skill 裡矛盾或過時的指示（ADR-044）。不委派時改用自己的搜尋工具查證；掃描專案讓 codex 自己讀檔，計算規模不再挑語言（9 個專案有 2 個原本判斷錯）；引用 skill 不再寫成不存在的檔名（32 處）。validator 新增兩條檢查。 |
