@@ -490,6 +490,8 @@ grep 交叉複算一致。計畫書與分階段 gate 見 `plans/skill-usage-and-
 
 ## ADR-019：skill frontmatter description 對齊 index.json 路由文案（2026-08-04）
 
+> **2026-12-25 更新**：描述的順序已由 ADR-045 改成觸發詞在前；由 `index.json` 導出的規則不變。
+
 > **編號說明**：本 ADR 原編為 018，與另一條線同日獨立產出的 ADR-018（skill 使用
 > 統計）撞號。2026-08-10 merge 時改為 019——不是因為它較晚，而是遠端那份有 4 處
 > 外部引用（README、`plans/skill-usage-and-self-correction.md`、`handoff-20260808.md`），
@@ -1256,3 +1258,30 @@ Codex 紀錄閒置約 7 天就壓縮成 `.zst`，統計工具讀不了也不提�
 - `governance/` 有 7 處、README 有 10 處同類檔名沒有改，檢查也只涵蓋 `skills/`。
 
 執行計畫與量測劇本：`plans/skill-stale-instructions.md`。
+
+## ADR-045：觸發詞放在描述最前面（2026-12-25）
+
+**背景**：Claude Code 每次開場列出所有 skill 的描述，總長超量時從最少用的 skill 開始截短。
+原本的描述把觸發詞放在最後，所以先被截掉的就是模型用來比對的部分。12/14 起 58 次清單有 46 次發生，最多一次 5 份。
+
+**決策**（使用者選定方案 4）：
+- frontmatter 描述改成 `觸發：<triggers>。 <description>`，取代 ADR-019 的「description + 觸發：triggers」。`index.json` 的內容不變；
+  句號從說明結尾搬到觸發詞後面，所以每份長度都和原本相同。
+- 格式只在 `bin/token_budget_spec.py` 的 `compose_description` 定義一次，generator 與 validator 都用它。
+- `bin/test_skill_description_format.py` 檢查格式，以及觸發詞段落沒有長到超量時會被截；commit 時自動執行。
+
+**依據**（舊 → 新）：
+- 被截時看得到的觸發詞：164/654 → 654/654（套回真實紀錄）。
+- 描述被截的 skill 有沒有被選到：Haiku 25/112 → 56/112，Opus 24/28 → 26/28。
+- 描述沒被截的 skill 不變：Haiku 168/336 → 168/336，Opus 52/64 → 52/64。不該選的 skill 兩種格式都沒有誤選。
+- 固定開場成本不變（25,885 bytes）。
+
+**取捨**：
+- 截斷時改成犧牲能力說明；最嚴重時 `unknown-matrix-navigation` 只剩觸發詞。清單沒有超量時，兩種格式沒有差別。
+- codex 提出只縮短那 5 份的說明：5 份被截時效果差不多（Haiku 75/128 對 72/128）而且少 895 bytes，但要改寫內容，留給使用者決定。
+- `tw-stock-tracker` 的觸發詞本身就超過紀錄中最緊的上限，是測試裡唯一的例外；它常用，沒有被截過。
+
+**教訓**：第一次的選用測試得到相反的結論。原因是模型在測試中選到 skill，會累加本機的使用次數，
+於是該被截的 skill 變成常用、不再被截。測試不可以改動它要量的東西；做法見計畫第 9 節的劇本，它會自己檢查使用次數有沒有變。
+
+執行計畫、完整數據與劇本：`plans/skill-triggers-first.md`。

@@ -45,6 +45,7 @@ cd ~/Agent_skill && python3 bin/test_skill_ledger.py && bash bin/test-skill-usag
 | mentor 沒設定 vault 時 `ls` 會報錯 | 結果相同，都是「沒有筆記就跳過」 |
 | 計畫的驗證指令用 `\| tail -1` 會吃掉 exit code | 計畫比對的是輸出文字，失敗時最後一行是 `FAILED` |
 | 文件檢查每份讀兩次 | 只省約 1 ms |
+| 最後使用日的紀錄檔沒有逐一檢查日期 | 只有程式會寫它；整體格式不對時會報錯且不覆寫 |
 
 ## 4. 回滾
 
