@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: bug / 錯誤訊息 / 行為不如預期時觸發
   version: "1.0"
-  last_updated: "2026-07-04"
+  last_updated: "2026-12-24"
 ---
 
 # Debug Flow — Orchestrator
@@ -52,11 +52,10 @@ metadata:
 若問題涉及大型檔案或整個 codebase，詢問：
 > 「是否啟用 codex 掃描協助定位？(y/n)」
 
-**y：**（codex 依 `cli-delegate.md` 前置確認偵測；副檔名依專案語言調整）
+**y：**（codex 依 `cli-delegate.md` 前置確認偵測；在專案根目錄執行，codex 會自己讀檔，不用先匯出程式碼）
 ```bash
 # Bash tool timeout 建議 570000 ms（cli-delegate 模式 B）
-find ./src -name "*.ts" -o -name "*.tsx" -o -name "*.py" | xargs cat | ~/Agent_skill/bin/codex-ro.sh --stdin "
-定位以下問題的可能來源，條列相關模組與程式碼位置，不超過 15 行。
+~/Agent_skill/bin/codex-ro.sh "在這個專案的程式碼裡，定位以下問題的可能來源，條列相關模組與程式碼位置，不超過 15 行。
 問題描述：[貼入症狀與 error message]
 繁體中文。"
 ```

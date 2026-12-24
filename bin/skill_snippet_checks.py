@@ -49,6 +49,10 @@ REPO_PATH = re.compile(
     r"(?:^|[\s\"'(=])((?:\./)?(?:skills|bin|hooks|governance|rules)/[^\s\"')]*)", re.M
 )
 SCRIPT_RUN = re.compile(r"\b(?:python3?|bash|sh)\s+(?:-\w+\s+)*([\w.][\w./-]*\.(?:py|sh))\b")
+# 指派（A=$(find …)）與加引號的不會被拆開；xargs 有 -0 時以 NUL 分隔，也不會
+SPLIT_FILE_LIST = re.compile(
+    r"(?<![=\"'])\$\(\s*find\b|\bfind\b[^|;&]*\|[\s\\]*xargs\b(?![^|\n]*\s(?:-\w*0|--null)\b)"
+)
 
 Finding = tuple[int, str]  # （在指令中的位置, 說明）
 
@@ -171,6 +175,14 @@ def own_scripts_without_cd(script: str, package: Path, repository: Path) -> Iter
         )
 
 
+def split_file_lists(script: str) -> Iterator[Finding]:
+    for match in SPLIT_FILE_LIST.finditer(mask_literals(script)):
+        yield match.start(), (
+            "find 的結果會在檔名的空格處斷開（掃描整個專案時讓 codex-ro.sh 自己讀檔；"
+            "計算用 git grep -cI；真的要逐檔處理就用 -print0 | xargs -0）"
+        )
+
+
 def _package_of(document: Path, repository: Path) -> Path:
     """含 SKILL.md 的最近一層；不屬於任何 skill 的文件（_shared/）用它自己的資料夾。"""
     for folder in document.parents:
@@ -190,6 +202,7 @@ def document_errors(document: Path, repository: Path) -> list[str]:
             script = COMMENT.sub(lambda comment: _blank(comment.group()), snippet.text)
             findings += relative_repo_paths(script, repository)
             findings += own_scripts_without_cd(script, package, repository)
+            findings += split_file_lists(snippet.text)
         for position, message in sorted(findings):
             line = snippet.line + snippet.text.count("\n", 0, position)
             error = f"{document.relative_to(repository).as_posix()}:{line}: {message}"

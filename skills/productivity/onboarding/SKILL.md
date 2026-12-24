@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 剛加入新專案需系統性了解架構與技術堆疊時觸發
   version: "1.0"
-  last_updated: "2026-07-04"
+  last_updated: "2026-12-24"
 ---
 
 # Onboarding — Orchestrator
@@ -31,7 +31,8 @@ metadata:
 ls README.md CHANGELOG.md package.json pyproject.toml go.mod 2>/dev/null
 git log --oneline -10          # 近期變更
 git branch -a                  # 分支結構
-wc -l $(find . -name "*.ts" -o -name "*.py" -o -name "*.go" 2>/dev/null) | tail -1  # 程式碼規模
+# 程式碼規模（行數）：只算 git 追蹤的文字檔，不含說明、JSON 與 lock 檔
+git grep -cI '' -- ':!*.md' ':!*.json' ':!*.lock' ':!*lock.yaml' | awk -F: '{n += $NF} END {print n+0}'
 ```
 
 **輸出**：「專案規模：[行數]，近期活躍分支：[清單]」
@@ -45,12 +46,10 @@ wc -l $(find . -name "*.ts" -o -name "*.py" -o -name "*.go" 2>/dev/null) | tail 
 若專案規模大，詢問：
 > 「是否啟用 codex 掃描整個 codebase？(y/n)」
 
-**y：**（codex 依 `cli-delegate.md` 前置確認偵測）
+**y：**（codex 依 `cli-delegate.md` 前置確認偵測；在專案根目錄執行，codex 會自己讀檔，不用先匯出程式碼）
 ```bash
 # Bash tool timeout 建議 570000 ms（cli-delegate 模式 B）
-find ./src -name "*.ts" -o -name "*.py" -o -name "*.go" | \
-  xargs cat | ~/Agent_skill/bin/codex-ro.sh --stdin "
-分析這個專案的整體架構，條列以下內容，每項不超過 5 行：
+~/Agent_skill/bin/codex-ro.sh "閱讀這個專案的程式碼，分析整體架構，條列以下內容，每項不超過 5 行：
 1. 專案用途（一句話）
 2. 主要模組與職責（條列）
 3. 技術堆疊（框架 / DB / 外部服務）

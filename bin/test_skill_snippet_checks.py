@@ -1,4 +1,4 @@
-"""bin/skill_snippet_checks.py 的測試。錯誤案例取自 2026-12-24 修正前（ddb2cf7）的真實寫法。"""
+"""bin/skill_snippet_checks.py 的測試。錯誤案例取自 2026-12-24 修正前（ddb2cf7、3ecf674）的真實寫法。"""
 from __future__ import annotations
 
 import tempfile
@@ -46,6 +46,8 @@ ALLOWED = {
     "先切到 scripts": "```bash\ncd ~/Agent_skill/skills/life/demo/scripts\npython3 scale.py temp 350 F\n```",
     "完整路徑": "```bash\npython3 ~/Agent_skill/skills/life/demo/scripts/scale.py\n```",
     "使用者專案自己的檔案": "```bash\npython3 manage.py test\nls bin/ skills/other/\n```",
+    "檔名用 NUL 分隔": "```bash\nfind . -name '*.py' -print0 | xargs -0 cat\nfind . -print0 | xargs -n 1 -0 cat\n```",
+    "find 的結果沒有被拆開": '```bash\nN=$(find . -name x)\nls "$(find . -name x)"\nfind . -type d | sort\n```',
 }
 
 
@@ -113,6 +115,12 @@ class SnippetCheckTests(unittest.TestCase):
         self.assert_found(block, "3: 執行 scale.py ")
         self.assert_found("```bash\ncd scripts && python3 scale.py\n```", "2: 執行 scale.py ")
         self.assert_found("```bash\npython3 scripts/scale.py\n```", "2: 執行 scripts/scale.py ")
+
+    def test_file_lists_split_on_spaces(self) -> None:
+        # onboarding 舊版 34、51 行；後者的 xargs 在下一行
+        self.assert_found('```bash\nwc -l $(find . -name "*.ts" 2>/dev/null) | tail -1\n```', "2: find ")
+        block = '```bash\n# 掃描\nfind ./src -name "*.ts" -o -name "*.go" | \\\n  xargs cat | codex-ro.sh --stdin "分析"\n```'
+        self.assert_found(block, "3: find ")
 
     def test_references_and_unclosed_block(self) -> None:
         errors = self.found('說明\n\n```sh\npython3 scale.py "$A"', "references/usage.md")
