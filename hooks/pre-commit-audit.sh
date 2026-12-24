@@ -144,6 +144,8 @@ fi
 # 為什麼需要它：frontmatter description 是路由的實際依據，卻是三處副本裡唯一原本
 # 沒有防漂移保護的一處。手改 frontmatter 而忘了改 index.json，靜默生效、沒人會發現。
 #
+# 同一支 validator 也檢查文件裡的指令能不能單獨執行（ADR-042）。
+#
 # 範圍：只在**本 repo**（有 skills/index.json 與 validator 才跑），且只在 staged
 # 內容碰到 skills/ 時觸發——下游 repo（WakaWaka / shopee 等）共用本檔，那裡沒有
 # skills/index.json，必須完全不受影響。
@@ -223,7 +225,8 @@ TEST_MAP='^bin/(skill-usage\.py|lib_skill_usage\.py|test-skill-usage\.sh)$ test-
 ^(hooks/pre-commit-audit\.sh|bin/test-pre-commit-audit\.sh|bin/sync-correction-rule\.py)$ test-pre-commit-audit.sh
 ^(hooks/pre-push-email-audit\.sh|bin/test-pre-push-email-audit\.sh)$ test-pre-push-email-audit.sh
 ^(hooks/pre-(commit|push)-[a-z-]+\.sh|bin/(test-)?install-git-hooks\.sh)$ test-install-git-hooks.sh
-^bin/(validate-skill-index\.py|test-validate-skill-index\.sh)$ test-validate-skill-index.sh
+^bin/(validate-skill-index\.py|skill_snippet_checks\.py|test-validate-skill-index\.sh)$ test-validate-skill-index.sh
+^bin/(test_)?skill_snippet_checks\.py$ test_skill_snippet_checks.py
 ^bin/(test-)?worktree-base-check\.sh$ test-worktree-base-check.sh
 ^bin/(project-review\.py|project_review_[a-z]+\.py|install-project-review-schedule\.sh|test-project-review\.sh)$ test-project-review.sh
 ^bin/(scan-downstream\.sh|downstream_checks\.py|test-fix-3\.sh)$ test-fix-3.sh
@@ -265,12 +268,12 @@ printf '%s\n' "$STAGED" | grep -q '^skills/' || exit 0
 
 VALIDATOR_OUT=$(python3 "$VALIDATOR" --repo "$ROOT" 2>&1) || {
   echo ""
-  echo "${RED}✖ pre-commit 擋下：skill index 三向同步失敗${NC}"
-  echo "${YELLOW}  index.json / llms.txt / frontmatter description 之間有漂移。${NC}"
+  echo "${RED}✖ pre-commit 擋下：skill 檢查失敗（bin/validate-skill-index.py）${NC}"
   echo ""
   printf '%s\n' "$VALIDATOR_OUT" | sed 's/^/  /'
   echo ""
-  echo "  修法：只改 skills/index.json，再跑 bin/gen-skill-frontmatter.py --write"
+  echo "  修法：有附行號的，照該行說明改文件裡的指令（ADR-042）"
+  echo "        索引或 frontmatter 不一致的，只改 skills/index.json，再跑 bin/gen-skill-frontmatter.py --write"
   echo "        （禁止手改 frontmatter——它是生成產物）"
   echo "  旁路：git commit --no-verify"
   echo ""

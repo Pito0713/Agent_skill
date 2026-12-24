@@ -42,6 +42,7 @@ preflight，全數通過才進 install，任一失敗即零寫入中止（ADR-01
 │   ├── inject-claude.sh               # 下游 .claude/skills + CLAUDE.md managed block（含 @ 常駐）
 │   ├── inject-codex.sh                # 下游 .codex/skills + AGENTS.md managed block
 │   ├── validate-skill-index.py        # index / llms.txt / package / adapter 四方一致性
+│   ├── skill_snippet_checks.py        # 上一項的指令檢查：文件裡每段指令都能單獨執行
 │   ├── gen-skill-frontmatter.py       # 由 index.json 生成各 SKILL.md 的 frontmatter description
 │   ├── install-git-hooks.sh           # 在下游安裝指向 hooks/ 正本的 git hook wrapper
 │   ├── scan-downstream.sh             # 唯讀掃描下游：斷掉的連結、`# @` 假註解、失效 hook、開場載入量
@@ -484,3 +485,4 @@ rules      agents  ⏭      codex 交叉驗證
 | v5.11 | 2026-09-30 | 新增 tw-market-rotation（大盤量能＋類股輪動），skills 28 → 29：TWSE MI_INDEX（`type=ALLBUT0999` 一次含類股指數／大盤成交／漲跌家數）＋ BFIAMU 類股成交金額 ＋ t187ap03_L 產業別，算大盤狀態（量能比 × 5 日寬度 → 充足／普通／不足）與類股 RRG 近似象限、成交比重變化；**所有數字走 script，stdlib only，不引入 pandas-ta（一年無正式版）**。openapi `twtazu_od` 實測資料停在 2026-06-05，禁用。母類股（電子工業、化學生技醫療等）排除以免比重重複計算；兩資料源類股命名不一致，以產業代碼為 key。與 tw-stock-tracker 以共用 DB 契約表整合（不互相 import）：predictions 新增 `market_state`／`sector_quadrant`（冪等 migration），`report` 尾端追加分組命中率，**不影響六維評分**——待對帳證明有預測力再議。證據基率：產業動能有學術支持（Moskowitz & Grinblatt 1999），景氣循環輪替偏弱（Stangl et al. 2009），總經本版不納入。驗證：unittest 14＋5 全過、實跑 TWSE 回補 60 交易日（約 7 分鐘，暫存 DB）、tracker 舊版 report 輸出前 24 行逐字不變、validator PASS 29、`token-budget --strict` exit 0 |
 | v5.12 | 2026-12-22 | 收到糾正後預設修正根因並接入回歸檢查（ADR-038、039）。新增三個全域入口的同步工具，pre-commit 比對暫存區。下游缺少同步腳本時只略過該項檢查。 |
 | v5.13 | 2026-12-23 | 依實際用量瘦身（ADR-040）。下游掃描改查實際載入內容與 hook，修掉 Shopee 開場多載的 77 KB。B 層模型體檢移出排程，改由 `/skill-health` 手動執行。`agents/` 併入使用它的 skill，OWASP 編號更正為 2025 版。刪除 `governance/backups/` 與 `deprecated/`，codemap 凍結到 2027 年 1 月底再決定去留。新增閒置 24 小時提醒。codex 委派搜尋改用即時結果（原本查的是快取索引）。先查再答的提醒納入腳本與估算裡的外部數字，並擴及 Codex 與 agy；Claude Code 另加回答後檢查（ADR-041）。 |
+| v5.14 | 2026-12-24 | 修好 skill 文件裡照抄會失敗的指令（ADR-042）。每次呼叫 shell 都是新的程序，文件卻依賴前一段設的變數或目錄，共 49 處。照抄執行時，`knowledge-search` 搜不到 vault 筆記，4 份 mentor 列不出既有筆記。`validate-skill-index.py` 新增檢查，pre-commit 會擋下同類寫法。 |

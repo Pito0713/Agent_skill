@@ -90,6 +90,8 @@ metadata:
 [ ] description 的「觸發：」段與 `skills/index.json` 的 `triggers` 欄**逐字一致**
 [ ] 不加 allowed-tools（Claude Code 中為功能性限制欄，會綁死疊加型判斷 skill）
 [ ] 步驟清單明確可執行（不模糊）
+[ ] 每段指令都能單獨照抄執行：變數在同一段設定，要切目錄就在同一段 cd 到完整路徑
+      （每次呼叫 shell 都是新的程序，前一段的變數與目錄不會留下；validator 會檢查）
 [ ] 有輸出格式說明
 [ ] 無原始文件中的冗餘說明或廣告文字
 [ ] 技術詞彙保留英文，其餘繁體中文

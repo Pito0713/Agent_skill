@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the canonical skill index and both harness discovery adapters."""
+"""Validate the canonical skill index, both harness discovery adapters and documented commands."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from skill_snippet_checks import snippet_errors  # noqa: E402
 from token_budget_spec import (  # noqa: E402
     SpecError, extract_description, split_frontmatter, waiver_error,
 )
@@ -169,6 +170,7 @@ def validate_entries(repository: Path, skills: list[dict[str, str]]) -> list[str
     }
     if canonical_paths != set(paths):
         errors.append("canonical package coverage and index differ")
+    errors.extend(snippet_errors(repository))
     return errors
 
 

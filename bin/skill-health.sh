@@ -61,7 +61,7 @@ check_a1_index_consistency() {
   if [[ "$output" == *"Traceback (most recent call last)"* ]]; then
     echo "validate-skill-index.py 例外終止（exit 1 含 Traceback）：$output" >&2; return 70
   fi
-  echo "validate-skill-index.py exit 1（索引不一致）"
+  echo "validate-skill-index.py exit 1（索引不一致，或文件裡有不能單獨執行的指令）"
   printf '%s\n' "$output" | limit_lines 30
   return 11
 }

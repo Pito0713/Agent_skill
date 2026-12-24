@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# test-validate-skill-index.sh — bin/validate-skill-index.py 的改名一致性檢查（工單 W1）。
-# fixture：把本 repo 的 skills/ 複製到 mktemp -d，再製造「name 已改、目錄沒改」的情境。
+# test-validate-skill-index.sh — bin/validate-skill-index.py 的改名一致性檢查（工單 W1），
+# 以及文件指令檢查有沒有接上（ADR-042；規則本身由 test_skill_snippet_checks.py 測）。
+# fixture：把本 repo 的 skills/ 複製到 mktemp -d，再製造各種錯誤情境。
 
 set -u
 
@@ -51,6 +52,14 @@ grep -q "package directory name mismatch: skills/productivity/version-log-old/SK
   && pass "錯誤訊息指出是哪個 package" || fail "錯誤訊息指出是哪個 package（${OUT}）"
 grep -q "frontmatter name mismatch" <<<"$OUT" \
   && fail "frontmatter 沒動，不應報 frontmatter 錯" || pass "只報目錄名錯，不誤報 frontmatter"
+
+echo "[文件裡的指令]"
+new_fixture snippet
+printf '\n```bash\nls -t "$VAULT_PATH/inbox/" | head -20\n```\n' >>"$FIXTURE/skills/productivity/version-log/SKILL.md"
+run_validator
+[[ "$RC" == 1 ]] && pass "用到沒設定的變數 → exit 1" || fail "用到沒設定的變數 → exit 1（exit ${RC}）"
+grep -qE '^FAIL: skills/productivity/version-log/SKILL\.md:[0-9]+: \$VAULT_PATH ' <<<"$OUT" \
+  && pass "錯誤訊息指出檔案、行號與變數" || fail "錯誤訊息指出檔案、行號與變數（${OUT}）"
 
 echo ""
 echo "結果：${PASS_COUNT} passed, ${FAIL_COUNT} failed"

@@ -102,8 +102,8 @@ OUT=$(KNOWLEDGE_GREP_REPO_ROOT="$LOCKED" bash "$TOOL" --source knowledge secret 
 check "部分可讀有命中 → exit 0 + 警告" "$RC:$(grep -c '無法讀取' "$SANDBOX/err")" "0:1"
 chmod 755 "$LOCKED/sub"
 
-echo "[SKILL.md 呼叫方式]"
-# 模擬 Phase 0：source .env 只設 shell 變數、不 export；SKILL 要明確傳入才收得到
+echo "[呼叫端自己傳變數]"
+# 變數只設在 shell、沒有 export 時，要寫在指令前面才傳得進來
 SKILL_OUT=$(env -u OBSIDIAN_VAULT_PATH bash -c '
   OBSIDIAN_VAULT_PATH="$1"; SOURCE=vault
   HITS=$(OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" "$2" --source "$SOURCE" --top 5 docker); GREP_EXIT=$?

@@ -7,7 +7,7 @@ from pathlib import Path
 from skill_health_history import read_snapshot
 
 ACTIONS = {
-    "A1": "同步 index、llms 與 frontmatter，再跑 validate-skill-index.py。",
+    "A1": "照 validate-skill-index.py 列出的每一行修正，再重跑一次。",
     "A2": "縮短超限索引，將細節移入按需載入的文件。",
     "A3": "比對全域連結目標和正本，確認目標存在。",
     "A4": "核對兩份索引的同名段落，再比對逐字差異。",
