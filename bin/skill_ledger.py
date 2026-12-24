@@ -98,9 +98,9 @@ def update_coverage(coverage: dict, roots: dict[str, Path], now: datetime) -> li
 
 def describe(ledger: dict, names: list[str]) -> list[str]:
     unknown = [name for name in names if not ledger["skills"].get(name)]
-    since = "、".join(f"{label} 自 {ledger['coverage'][key]['since']}"
-                     for key, label in (("claude", "Claude"), ("codex", "Codex")) if key in ledger["coverage"])
-    lines = [f"{len(names)} 份 skill 有 {len(names) - len(unknown)} 份有最後使用日（{since}）"]
+    spans = "、".join(f"{key.capitalize()} {covered['since']} 至 {covered['until'][:10]}"
+                     for key, covered in sorted(ledger["coverage"].items()))
+    lines = [f"{len(names)} 份 skill 有 {len(names) - len(unknown)} 份有最後使用日（{spans}）"]
     return lines + (["沒有任何紀錄：" + "、".join(unknown)] if unknown else [])
 
 
@@ -126,6 +126,8 @@ def main() -> int:
     merge_dates(ledger["skills"], aggregate(events, repository, None)["skills"])
     problems = update_coverage(
         ledger["coverage"], {"Claude": arguments.claude_root, "Codex": arguments.codex_root}, now)
+    if stats.broken_lines:
+        problems.append(f"{stats.broken_lines} 行紀錄讀不了，裡面的使用沒有計入")
 
     arguments.ledger.parent.mkdir(parents=True, exist_ok=True)
     write_atomically(str(arguments.ledger), json.dumps(ledger, ensure_ascii=False, indent=2, sort_keys=True) + "\n")

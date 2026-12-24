@@ -189,6 +189,22 @@ class CoverageTests(LedgerCase):
         self.assertIn("找不到 Codex 紀錄資料夾", result.stdout.splitlines()[0])
         self.assertEqual(self.saved()["coverage"]["codex"], before)
 
+    def test_summary_shows_when_scanning_stopped(self) -> None:
+        self.codex_read("a", "alpha", 40)
+        self.scan()
+        ledger = self.saved()
+        ledger["coverage"]["codex"]["until"] = (NOW - timedelta(days=15)).isoformat(timespec="seconds")
+        self.ledger.write_text(json.dumps(ledger), encoding="utf-8")
+        self.assertIn(f"Codex {day(40)} 至 {day(15)}", self.scan(self.root / "nowhere").stdout)
+
+    def test_lines_that_cannot_be_parsed_are_reported(self) -> None:
+        log = self.codex_read("a", "alpha", 1)
+        log.write_text(log.read_text(encoding="utf-8") + '{"type":\n', encoding="utf-8")
+        result = self.scan()
+        self.assertEqual(result.returncode, 10, result.stdout)
+        self.assertIn("1 行紀錄讀不了", result.stdout.splitlines()[0])
+        self.assertEqual(self.saved()["skills"]["alpha"], {"read": day(1)}, "讀得到的照樣要記")
+
     def test_extend_coverage_joins_only_touching_scans(self) -> None:
         covered = {"since": "2026-08-04", "until": "2026-12-01T10:00:00+00:00"}
         now = datetime(2026, 12, 24, tzinfo=timezone.utc)

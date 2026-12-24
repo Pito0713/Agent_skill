@@ -51,27 +51,35 @@ def load_ledger(path: Path, stats: ScanStats) -> dict:
         return {"coverage": {}, "skills": {}}
 
 
-def build_rows(entries: list[dict], tallies: dict, ledger: dict, has_unread_logs: bool) -> list[dict]:
+def unproven_columns(has_claude_logs: bool, can_read_all_codex_logs: bool) -> set[str]:
+    """Columns where 0 may only mean that some logs could not be read."""
+    if not has_claude_logs:
+        return set(EVIDENCE)  # Claude logs feed every column
+    return set() if can_read_all_codex_logs else set(CODEX_COLUMNS)
+
+
+def build_rows(entries: list[dict], tallies: dict, ledger: dict, unproven: set[str]) -> list[dict]:
     rows = []
     for entry in entries:
         bucket = tallies["skills"].get(entry["name"]) or {"sessions": {}, "last": {}, "harnesses": ()}
         row = {"name": entry["name"], "lifecycle": entry.get("lifecycle") or ""}
         for column, keys in EVIDENCE.items():
             count = len(set().union(*(bucket["sessions"].get(key, ()) for key in keys)))
-            is_unproven_zero = not count and has_unread_logs and column in CODEX_COLUMNS
-            row[column] = None if is_unproven_zero else count
+            row[column] = None if not count and column in unproven else count
         last = max((m for key, m in bucket["last"].items() if key not in EVIDENCE["edit"]), default=None)
         row["last_usage"] = last.date().isoformat() if last else ""
         row["last_known"] = skill_ledger.last_known(ledger["skills"].get(entry["name"], {}))
         row["harnesses"] = ",".join(sorted(bucket["harnesses"]))
         rows.append(row)
-    rows.sort(key=lambda row: (-((row["typed"] + row["inv"]) * 3 + (row["read"] or 0)), row["name"]))
+    weight = lambda row: ((row["typed"] or 0) + (row["inv"] or 0)) * 3 + (row["read"] or 0)
+    rows.sort(key=lambda row: (-weight(row), row["name"]))
     return rows
 
 
 def describe_ledger(coverage: dict) -> str:
-    since = [f"{harness.capitalize()} since {covered['since']}" for harness, covered in sorted(coverage.items())]
-    return "recorded " + ", ".join(since) if since else "none yet; run python3 bin/skill_ledger.py"
+    spans = [f"{harness.capitalize()} {covered['since']} to {covered['until'][:10]}"
+             for harness, covered in sorted(coverage.items())]
+    return "recorded " + ", ".join(spans) if spans else "none yet; run python3 bin/skill_ledger.py"
 
 
 def render_table(rows: list[dict], tallies: dict, stats: ScanStats, ledger: dict, window: str) -> str:
@@ -135,7 +143,8 @@ def main() -> int:
     ledger = load_ledger(arguments.ledger, stats)
     stats.warnings += compressed_warnings(compressed, ledger["coverage"].get("codex"))
     skill_ledger.merge_dates(ledger["skills"], tallies["skills"])  # in memory only: this scanner never writes
-    rows = build_rows(entries, tallies, ledger, has_unread_logs=bool(compressed))
+    unproven = unproven_columns(arguments.claude_root.is_dir(), arguments.codex_root.is_dir() and not compressed)
+    rows = build_rows(entries, tallies, ledger, unproven)
     window = f"last {arguments.days}d" if arguments.days else "all history"
 
     if arguments.json:

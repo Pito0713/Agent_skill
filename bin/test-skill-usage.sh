@@ -219,6 +219,8 @@ scan --days 0 --json > "$WORK/ledger-ok.json"
 scan --days 0 > "$WORK/ledger-ok.txt"
 echo '{broken' > "$WORK/ledger.json"
 scan --days 30 --json > "$WORK/ledger-bad.json"
+scan --days 30 --json --claude-root "$WORK/nope" > "$WORK/no-claude.json"
+scan --days 30 --json --codex-root "$WORK/nope" > "$WORK/no-codex.json"
 mkdir -p "$WORK/home/ledger.json"  # a folder in place of the file: the error message quotes its path
 HOME="$WORK/home" python3 "$SCANNER" --repo "$REPO" --claude-root "$WORK/claude/projects" \
   --codex-root "$WORK/codex/sessions" --ledger "$WORK/home/ledger.json" --days 30 --json > "$WORK/ledger-dir.json"
@@ -256,7 +258,8 @@ check("no use anywhere stays empty", by_name["mentor-science"]["last_known"], ""
 check("a use the ledger has not recorded yet still counts", by_name["code-review"]["last_known"], "2026-08-08 inv")
 check("table shows the ledger date",
       any(x.startswith("mentor-neuro ") and x.endswith("2026-08-10 read, 2026-08-20 ?") for x in table.splitlines()), True)
-check("table states what the ledger covers", "Claude since 2026-08-02, Codex since 2026-08-01" in table, True)
+check("table states what the ledger covers", 
+      "Claude 2026-08-02 to 2026-09-01, Codex 2026-08-01 to 2026-09-01" in table, True)
 check("covered logs only warn about counts", len(recorded["warnings"]), 1)
 check("damaged ledger is reported", ["ledger unreadable" in note for note in broken["warnings"]], [True])
 check("damaged ledger leaves dates empty", {row["last_known"] for row in broken["skills"]}, {""})
@@ -265,6 +268,9 @@ check("home folder is not printed", ["ledger unreadable" in note, str(work / "ho
 check("table carries the warning too", "WARNING: 1 compressed" in (work / "zst.txt").read_text(encoding="utf-8"), True)
 check("no warning when the window starts later", recent["warnings"], [])
 check("real zeros when the window starts later", {row["read"] for row in recent["skills"]}, {0})
+zeros = lambda name: {column for row in load(name)["skills"] for column in ("typed", "inv", "read") if row[column] == 0}
+check("no Claude folder: no column may claim zero", zeros("no-claude.json"), set())
+check("no Codex folder: only Claude-only columns may claim zero", zeros("no-codex.json"), {"typed", "inv"})
 for failure in failures:
     print(f"FAIL: {failure}")
 print(f"{'FAILED' if failures else 'PASS'}: {len(failures)} failure(s)")
