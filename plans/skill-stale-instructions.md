@@ -103,7 +103,8 @@ cd ~/Agent_skill && grep -rnE '以現有知識(處理|回答)|需臨時授權|ag
 
 ## 6. 回滾
 
-由新到舊復原：第 4 批文件、第 3 批 `eb4c5c7`、第 2 批 `6d3e1bc`、第 1 批 `ef296ec`。
+先還原 codex 審查後的修正，它改過同一批檔案（`plans/skill-codex-review.md` 第 4 節）。
+再由新到舊復原：第 4 批文件、第 3 批 `eb4c5c7`、第 2 批 `6d3e1bc`、第 1 批 `ef296ec`。
 
 ```bash
 cd ~/Agent_skill

@@ -106,6 +106,8 @@ old=$(mktemp -d) && git archive ddb2cf7 skills | tar -x -C "$old" && python3 bin
 
 預期：`OK`、`PASS: 31 indexed skill packages are valid`、`49`。
 
+`plans/skill-stale-instructions.md` 之後多了兩條檢查，同一指令改報 `84`：本方案的 49 加上新增的 35。
+
 ## 4. 不做的事
 
 - 不改任何 skill 的觸發詞、描述、流程、輸出格式。
@@ -124,7 +126,9 @@ old=$(mktemp -d) && git archive ddb2cf7 skills | tar -x -C "$old" && python3 bin
 
 ## 6. 回滾
 
-每批一個 commit，用 `git revert <commit>` 還原。2026-12-24 已在複製的 repo 實測：
+每批一個 commit，用 `git revert <commit>` 還原。後來的方案改過同一批檔案，要先還原它們：
+codex 審查後的修正 → `plans/skill-stale-instructions.md` → `plans/skill-usage-ledger.md` → 本方案。
+只還原本方案會衝突（2026-12-25 實測）。以下是 2026-12-24 在複製的 repo 實測本方案內部的順序：
 
 - 第 4 批可單獨還原。要還原前三批，先還原第 4 批，否則 pre-commit 會擋下舊寫法。
 - 第 2、3 批可各自單獨還原；還原第 1 批前要先還原第 2 批，否則 `bin/test-vault-env.sh` 會衝突。

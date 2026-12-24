@@ -25,7 +25,7 @@
 1. 有讀不到的壓縮檔時，`skill-usage.py` 會警告；受影響的欄位顯示 `-`，不顯示 0。
 2. 使用者輸入的 `/名稱` 單獨一欄；程式執行的歸入 `?`。
 3. 每次體檢更新 `~/.agent-reports/skill-health/skill-last-used.json`。日期只會往後推，紀錄檔損壞時報錯且不覆寫。
-4. 補登後，`code-review` 的最後使用日是 2026-11-24。
+4. 補登後，`code-review` 看得到 2026-11-24 的讀取（在本 repo 內，無法歸類）與 2026-11-16 的確定使用。
 5. `token-budget.sh` 用實測比例顯示 token 數；bytes 門檻不變。
 6. 所有既有測試通過，沒有刪除任何測試。
 
@@ -108,14 +108,15 @@ ADR-043、README（檔案樹與 v5.15）、`plans/skill-health-check.md` 的 A13
 
 符合任一項就停下回報，不要自行變通：
 
-- 補登後 `code-review` 不是 2026-11-24。
+- 補登後 `code-review` 的無法歸類日期不是 2026-11-24。
 - 需要刪除或放寬既有斷言才能通過測試。A 層總數由 12 變 13 是新增檢查造成的，不算。
 - 紀錄檔已存在，但內容不是本計畫的格式。
 - 需要修改 `CLAUDE.md`、`governance/`、`setup.sh` 或 `inject.sh`。
 
 ## 6. 回滾
 
-由新到舊復原：第 4 批文件、第 3 批 `cc556e5`、第 2 批 `2dd0bf8` 與 `644ed00`、第 1 批 `585b5bc`。
+先還原較新的修改：codex 審查後的修正，以及 `plans/skill-stale-instructions.md`。
+再由新到舊復原：第 4 批文件、第 3 批 `cc556e5`、第 2 批 `2dd0bf8` 與 `644ed00`、第 1 批 `585b5bc`。
 
 ```bash
 cd ~/Agent_skill
@@ -123,7 +124,8 @@ DOCS=$(git log --format=%h -1 --grep '^docs(governance): ADR-043')
 git revert --no-edit "$DOCS" cc556e5 2dd0bf8 644ed00 585b5bc
 ```
 
-再刪除 `~/.agent-reports/skill-health/skill-last-used.json`。它是唯一不在 git 裡的產物，刪除後補登過的日期也會消失。
+`~/.agent-reports/skill-health/skill-last-used.json` 是唯一不在 git 裡的產物。舊版程式不會讀它，留著就好；
+不要刪除，已消失的對話留下的日期只存在這裡。
 
 ## 7. 劇本：補登 Codex 壓縮紀錄
 
