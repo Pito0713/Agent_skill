@@ -49,9 +49,9 @@ REPO_PATH = re.compile(
     r"(?:^|[\s\"'(=])((?:\./)?(?:skills|bin|hooks|governance|rules)/[^\s\"')]*)", re.M
 )
 SCRIPT_RUN = re.compile(r"\b(?:python3?|bash|sh)\s+(?:-\w+\s+)*([\w.][\w./-]*\.(?:py|sh))\b")
-# 指派（A=$(find …)）與加引號的不會被拆開；xargs 有 -0 時以 NUL 分隔，也不會
+# 指派（A=$(find …)）不會被拆開；xargs 有 -0 時以 NUL 分隔，也不會
 SPLIT_FILE_LIST = re.compile(
-    r"(?<![=\"'])\$\(\s*find\b|\bfind\b[^|;&]*\|[\s\\]*xargs\b(?![^|\n]*\s(?:-\w*0|--null)\b)"
+    r"(?<!=)\$\(\s*find\b|\bfind\b[^|;&]*\|[\s\\]*xargs\b(?![^|\n]*\s(?:-\w*0|--null)\b)"
 )
 # 前面帶路徑的是使用者專案裡的檔案，不算
 MARKDOWN_FILE = re.compile(r"(?<![\w./-])([a-z][\w-]*)\.md\b")
@@ -178,7 +178,11 @@ def own_scripts_without_cd(script: str, package: Path, repository: Path) -> Iter
 
 
 def split_file_lists(script: str) -> Iterator[Finding]:
-    for match in SPLIT_FILE_LIST.finditer(mask_literals(script)):
+    masked = mask_literals(script)
+    for match in SPLIT_FILE_LIST.finditer(masked):
+        is_quoted = masked.count('"', 0, match.start()) % 2 == 1
+        if is_quoted and match.group().startswith("$("):
+            continue
         yield match.start(), (
             "find 的結果會在檔名的空格處斷開（掃描整個專案時讓 codex-ro.sh 自己讀檔；"
             "計算用 git grep -cI；真的要逐檔處理就用 -print0 | xargs -0）"
@@ -220,7 +224,7 @@ def missing_skill_files(document: Path, repository: Path, skills: set[str]) -> I
             if name in skills and not (document.parent / f"{name}.md").exists():
                 yield (
                     f"{document.relative_to(repository).as_posix()}:{number}: "
-                    f"沒有 {name}.md 這個檔案（引用 skill 只寫名稱 `{name}`）"
+                    f"沒有 {name}.md 這個檔案（引用 skill 只寫名稱 `{name}`；使用者專案裡的檔案要寫出路徑）"
                 )
 
 

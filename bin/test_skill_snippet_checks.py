@@ -47,7 +47,7 @@ ALLOWED = {
     "完整路徑": "```bash\npython3 ~/Agent_skill/skills/life/demo/scripts/scale.py\n```",
     "使用者專案自己的檔案": "```bash\npython3 manage.py test\nls bin/ skills/other/\n```",
     "檔名用 NUL 分隔": "```bash\nfind . -name '*.py' -print0 | xargs -0 cat\nfind . -print0 | xargs -n 1 -0 cat\n```",
-    "find 的結果沒有被拆開": '```bash\nN=$(find . -name x)\nls "$(find . -name x)"\nfind . -type d | sort\n```',
+    "find 的結果沒有被拆開": '```bash\nN=$(find . -name x)\nls "$(find . -name x)"\necho "共 $(find . -type f | wc -l) 個"\nfind . -type d | sort\n```',
 }
 
 
@@ -121,6 +121,7 @@ class SnippetCheckTests(unittest.TestCase):
         self.assert_found('```bash\nwc -l $(find . -name "*.ts" 2>/dev/null) | tail -1\n```', "2: find ")
         block = '```bash\n# 掃描\nfind ./src -name "*.ts" -o -name "*.go" | \\\n  xargs cat | codex-ro.sh --stdin "分析"\n```'
         self.assert_found(block, "3: find ")
+        self.assert_found('```bash\necho "檔案" $(find . -name x)\n```', "2: find ")
 
     def test_skill_named_as_a_file(self) -> None:
         # debug-flow 舊版 190 行、tech-lead-mode 舊版 213 行（在程式碼區塊裡）
