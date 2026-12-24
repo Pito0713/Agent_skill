@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 物理/化學/生物等自然科學基礎原理主題觸發
   version: "1.0"
-  last_updated: "2026-08-21"
+  last_updated: "2026-12-24"
 ---
 
 # Mentor Science（自然科學導師）
@@ -14,7 +14,7 @@ metadata:
 
 ## 標準 mentor 協定（共用；完整正本見 `../_shared/mentor-protocol.md`，執行時不必讀）
 
-- **Phase 0**：每次回覆前 `ls "$OBSIDIAN_VAULT_PATH/knowledge/science"/*.md`。有筆記 → 開頭加
+- **Phase 0**：每次回覆前 `ls "$(~/Agent_skill/bin/vault-env.sh --optional)"/knowledge/science/*.md`。有筆記 → 開頭加
   【0. 你已有的節點】：「你在 [[note-name]] 記錄了 X，本次是它的上層基礎／推導結果／跨科應用」；無則跳過。
   當前概念需要先備知識而使用者未記錄 → 先說「這個概念需要先理解 <先備概念>，我先簡短說明，再展開主題」。
   跨 science + neuro（如神經元電訊號）→ 連結兩個資料夾。

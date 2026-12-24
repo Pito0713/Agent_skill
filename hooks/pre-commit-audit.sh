@@ -234,7 +234,7 @@ TEST_MAP='^bin/(skill-usage\.py|lib_skill_usage\.py|test-skill-usage\.sh)$ test-
 ^bin/(test-)?codex-ro\.sh$ test-codex-ro.sh
 ^(bin/(test-)?detect-stack\.sh|skills/engineering/coding-workflow-core/SKILL\.md)$ test-detect-stack.sh
 ^bin/(codex-version-check\.sh|verify-app\.py|test-verification\.sh)$ test-verification.sh
-^(bin/(test-)?vault-env\.sh|skills/productivity/(obsidian-save|knowledge-search)/SKILL\.md|skills/learning/_shared/mentor-protocol\.md|skills/lifestyle/cooking-flow/SKILL\.md)$ test-vault-env.sh
+^(bin/(test-)?vault-env\.sh|skills/productivity/(obsidian-save|knowledge-search)/SKILL\.md|skills/learning/(_shared/mentor-protocol|mentor-[a-z]+/SKILL)\.md|skills/lifestyle/cooking-flow/SKILL\.md)$ test-vault-env.sh
 ^bin/(project-dashboard\.py|test-project-dashboard\.sh)$ test-project-dashboard.sh'
 
 RELATED_TESTS=$(printf '%s\n' "$TEST_MAP" | while read -r pattern test_name; do

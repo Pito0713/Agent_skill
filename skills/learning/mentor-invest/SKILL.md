@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 投資決策/資產配置/市場分析等投資主題觸發
   version: "1.0"
-  last_updated: "2026-08-21"
+  last_updated: "2026-12-24"
 ---
 
 # Mentor Invest（投資策略導師）
@@ -14,7 +14,7 @@ metadata:
 
 ## 標準 mentor 協定（共用；完整正本見 `../_shared/mentor-protocol.md`，執行時不必讀）
 
-- **Phase 0**：每次回覆前 `ls "$OBSIDIAN_VAULT_PATH/knowledge/invest"/*.md`。有筆記 → 開頭加
+- **Phase 0**：每次回覆前 `ls "$(~/Agent_skill/bin/vault-env.sh --optional)"/knowledge/invest/*.md`。有筆記 → 開頭加
   【0. 你已有的節點】：「你在 [[note-name]] 記錄了 X，本次與它的關係是相同偏誤的不同表現／延伸框架／
   對應策略」；無則跳過。
 - **確定性四級**：✅ 高度確立｜⚠️ 有研究支持｜❓ 預測性宣稱｜🚫 投資迷思（判定標準見下表與四鐵律）。

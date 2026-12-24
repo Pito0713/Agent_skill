@@ -155,6 +155,35 @@ ks_run both NONE
 check "knowledge-search both：缺設定 → 降級只搜 knowledge，不停" "$RC:$(grep -c '/k\.md$' <<<"$OUT"):$(grep -c '/v\.md$' <<<"$OUT")" "0:1:0"
 ks_run both "OBSIDIAN_VAULT_PATH=$VAULT"
 check "knowledge-search both：有設定 → 兩邊都搜到" "$(grep -c '\.md$' <<<"$OUT")" 2
+
+# run_fresh <指令>：在新的 shell 單獨執行，vault 只能從 .env 來
+run_fresh() { env -u OBSIDIAN_VAULT_PATH -u VAULT_PATH HOME="$SANDBOX/home" AGENT_SKILL_ENV_FILE="$ENV_FILE" bash -c "$1" 2>"$SANDBOX/err"; }
+printf 'OBSIDIAN_VAULT_PATH=%s\n' "$VAULT" >"$ENV_FILE"
+# mentor-protocol.md 是維護用正本，執行時不載入，所以要逐份驗 mentor 自己的 SKILL.md
+for domain in invest neuro science tech; do
+  mkdir -p "$VAULT/knowledge/$domain" && echo note >"$VAULT/knowledge/$domain/n.md"
+  phase0=$(sed -n -E 's/^- \*\*Phase 0\*\*：每次回覆前 `([^`]+)`.*/\1/p' "$SKILLS_ROOT/learning/mentor-$domain/SKILL.md")
+  check "mentor-${domain}：Phase 0 指令看得到既有筆記" "$(run_fresh "${phase0//\~\/Agent_skill\/bin/$SCRIPT_DIR}")" "$VAULT_REAL/knowledge/$domain/n.md"
+done
+
+OS_SKILL="$SKILLS_ROOT/productivity/obsidian-save/SKILL.md"
+os_run() {   # os_run <字串>：單獨執行 obsidian-save 裡含這個字串的那一段
+  run_fresh "$(doc_block "$OS_SKILL" "$1" | sed "s|~/Agent_skill/bin/|$SCRIPT_DIR/|g; s/<判斷領域>/health/; s/<主題關鍵字>/topic/; s/<filename>/moved/g")"
+}
+check "obsidian-save 學術筆記：建目錄並印出存檔路徑" "$(os_run 'DOMAIN_DIR='):$(ls -d "$VAULT/knowledge/health" 2>/dev/null)" \
+  "$VAULT_REAL/knowledge/health/$(date '+%Y-%m-%d')-topic.md:$VAULT/knowledge/health"
+check "obsidian-save 一般筆記：建目錄並印出存檔路徑" "$(os_run 'CATEGORY_DIR='):$(ls -d "$VAULT/inbox" 2>/dev/null)" \
+  "$VAULT_REAL/inbox/$(date '+%Y-%m-%d')-topic.md:$VAULT/inbox"
+mkdir -p "$VAULT/inbox" && echo moved >"$VAULT/inbox/moved.md"
+check "obsidian-save 整理 inbox：列得出檔案" "$(os_run 'ls -t')" "moved.md"
+os_run 'mv "'
+check "obsidian-save 整理 inbox：移到分類目錄" "$(cat "$VAULT/knowledge/tech/moved.md" 2>/dev/null)" "moved"
+rm -f "$ENV_FILE"
+for key in 'DOMAIN_DIR=' 'CATEGORY_DIR=' 'ls -t' 'mv "'; do
+  os_run "$key" >/dev/null; RC=$?
+  check "obsidian-save 缺設定：含「${key}」的那段停下並附設定步驟" "$RC:$(grep -c '設定步驟' "$SANDBOX/err")" "1:1"
+done
+
 for f in learning/_shared/mentor-protocol.md lifestyle/cooking-flow/SKILL.md; do
   grep -qF 'vault-env.sh --optional' "$SKILLS_ROOT/$f" && pass "${f}：選用（靜默降級）" || fail "${f}：選用（靜默降級）"
 done

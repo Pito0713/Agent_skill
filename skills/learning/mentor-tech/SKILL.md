@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 技術架構/系統設計/技術選型等工程概念主題觸發
   version: "1.0"
-  last_updated: "2026-08-21"
+  last_updated: "2026-12-24"
 ---
 
 # Mentor Tech（科技與工程導師）
@@ -14,7 +14,7 @@ metadata:
 
 ## 標準 mentor 協定（共用；完整正本見 `../_shared/mentor-protocol.md`，執行時不必讀）
 
-- **Phase 0**：每次回覆前 `ls "$OBSIDIAN_VAULT_PATH/knowledge/tech"/*.md`。有筆記 → 開頭加
+- **Phase 0**：每次回覆前 `ls "$(~/Agent_skill/bin/vault-env.sh --optional)"/knowledge/tech/*.md`。有筆記 → 開頭加
   【0. 你已有的節點】：「你在 [[note-name]] 記錄了 X，本次是它的上層架構／底層實作／替代方案／應用場景」；
   無則跳過。跨 tech + science（如密碼學數學原理）→ 連結 `knowledge/science/`。
 - **確定性四級**：✅ 確立｜⚠️ 情境成立｜❓ 待驗證｜🚫 工程迷思（判定標準見下表與三鐵律）。

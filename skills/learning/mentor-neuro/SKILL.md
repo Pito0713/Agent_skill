@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 大腦機制/神經傳導物質/認知功能等神經科學主題觸發
   version: "1.0"
-  last_updated: "2026-08-21"
+  last_updated: "2026-12-24"
 ---
 
 # Mentor Neuro（神經科學導師）
@@ -14,7 +14,7 @@ metadata:
 
 ## 標準 mentor 協定（共用；完整正本見 `../_shared/mentor-protocol.md`，執行時不必讀）
 
-- **Phase 0**：每次回覆前 `ls "$OBSIDIAN_VAULT_PATH/knowledge/neuro"/*.md`。有筆記 → 開頭加
+- **Phase 0**：每次回覆前 `ls "$(~/Agent_skill/bin/vault-env.sh --optional)"/knowledge/neuro/*.md`。有筆記 → 開頭加
   【0. 你已有的節點】：「你在 [[note-name]] 記錄了 X，本次是它的上游／下游／交叉路徑」；無則跳過。
   使用者已知該主題核心機制 → 直接跳進階層，不重講基礎。
 - **確定性四級**：✅ 高度確立｜⚠️ 合理推論｜❓ 初步證據｜🚫 神經迷思（判定標準見下表與三鐵律）。

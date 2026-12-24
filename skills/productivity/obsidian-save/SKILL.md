@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 對話出現值得存檔的知識或使用者要求記錄時觸發
   version: "1.0"
-  last_updated: "2026-07-04"
+  last_updated: "2026-12-24"
 ---
 
 # Obsidian Save（寫入知識）
@@ -22,6 +22,8 @@ metadata:
 VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh) || exit 1
 echo "✅ vault：$VAULT_PATH"
 ```
+
+變數不會留到下一次呼叫，所以下面每段都會自己再取一次。
 
 ---
 
@@ -124,11 +126,13 @@ echo "✅ vault：$VAULT_PATH"
 # knowledge/invest/     → mentor-invest：投資框架、行為偏誤、資產配置原則
 # knowledge/            → 跨領域或無法歸類時，存根目錄
 
+VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh) || exit 1
 DOMAIN_DIR="$VAULT_PATH/knowledge/<判斷領域>/"
 FILENAME="$(date '+%Y-%m-%d')-<主題關鍵字>.md"
 SAVE_PATH="${DOMAIN_DIR}${FILENAME}"
 
 mkdir -p "$DOMAIN_DIR"  # 若子目錄不存在則自動建立
+echo "$SAVE_PATH"  # 寫檔時用這個路徑
 ```
 
 ---
@@ -184,11 +188,13 @@ mkdir -p "$DOMAIN_DIR"  # 若子目錄不存在則自動建立
 # knowledge/personal/ → 個人想法、學習心得、目標
 # inbox/              → 不確定分類時的暫存區
 
+VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh) || exit 1
 CATEGORY_DIR="$VAULT_PATH/inbox"  # 預設 inbox，確定分類後改對應路徑
 FILENAME="$(date '+%Y-%m-%d')-<主題關鍵字>.md"
 SAVE_PATH="${CATEGORY_DIR}/${FILENAME}"
 
 mkdir -p "$CATEGORY_DIR"  # 確保目錄存在
+echo "$SAVE_PATH"  # 寫檔時用這個路徑
 ```
 
 ---
@@ -216,12 +222,14 @@ mkdir -p "$CATEGORY_DIR"  # 確保目錄存在
 > 觸發詞：「整理我的 Obsidian」、「分類 inbox」
 
 ```bash
+VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh) || exit 1
 ls -t "$VAULT_PATH/inbox/" | head -20
 ```
 
 Claude 依內容自動建議分類，使用者確認後移動：
 
 ```bash
+VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh) || exit 1
 mv "$VAULT_PATH/inbox/<filename>.md" "$VAULT_PATH/knowledge/tech/<filename>.md"
 ```
 

@@ -65,7 +65,7 @@ else
 fi
 ```
 
-**壓縮後等價於**：`ls "$OBSIDIAN_VAULT_PATH/knowledge/<domain>"/*.md`，有結果就進 §2，沒有就跳過 §2。
+**壓縮後等價於**：`ls "$(~/Agent_skill/bin/vault-env.sh --optional)"/knowledge/<domain>/*.md`，有結果就進 §2，沒有就跳過 §2。
 
 **上下文注入規則（共用四項）：**
 
