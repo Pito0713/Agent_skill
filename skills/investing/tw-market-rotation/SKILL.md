@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 台股大盤量能／類股資金輪動／板塊輪替
   version: "1.0"
-  last_updated: "2026-09-30"
+  last_updated: "2026-12-24"
 ---
 
 # 台股大盤量能與類股輪動
@@ -40,7 +40,7 @@ metadata:
 ## 使用流程
 
 ```bash
-cd skills/investing/tw-market-rotation/scripts
+cd ~/Agent_skill/skills/investing/tw-market-rotation/scripts
 python3 rotation.py sync            # 增量回補（預設保有 60 個交易日）＋重算
 python3 rotation.py report          # 最新交易日報告
 python3 rotation.py report --date 2026-09-15

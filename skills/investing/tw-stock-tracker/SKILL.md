@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 台股個股技術面評分／進場點位／預測對帳與校準
   version: "1.0"
-  last_updated: "2026-11-05"
+  last_updated: "2026-12-24"
 ---
 
 # 台股進場評分與 Track Record 追蹤
@@ -41,14 +41,14 @@ metadata:
 - 相依：Python 3 標準庫，無需 pip 安裝
 - 資料源：TWSE（上市）與 TPEx（上櫃）盤後開放資料，免金鑰；市場別由實際查詢判定
 
-執行目錄一律為本 skill 的 `scripts/`。
+執行目錄一律為本 skill 的 `scripts/`。每次呼叫 shell 目錄都可能重設，所以下面每段都先 `cd`。
 
 ---
 
 ## 模式 1：分析（使用者問某檔的進場點位／評分）
 
 ```bash
-cd skills/investing/tw-stock-tracker/scripts
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 track.py record <代號> --horizon 30 --thesis "<你寫的判斷摘要>"
 ```
 
@@ -62,6 +62,7 @@ JSON 的 `valuation` 是本益比／淨值比／殖利率與「相對該股自�
 若使用者只想看評分、不要落記錄 → 先抓資料再評分：
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 fetch_twse.py <代號>      # 上市／上櫃自動判定，落庫並還原除權息
 python3 fetch_valuation.py latest <代號>   # 選用：補最近已公布的估值與中文名稱，不跑則顯示無資料
 python3 score.py <代號> --json
@@ -75,6 +76,7 @@ python3 score.py <代號> --json
 ## 模式 2：對帳（使用者再次詢問同一標的，或主動要求對帳）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 track.py reconcile
 ```
 
@@ -92,6 +94,7 @@ python3 track.py reconcile
 ## 模式 3：報告（使用者問「我準不準」）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 track.py report
 ```
 
@@ -106,6 +109,7 @@ python3 track.py report
 ### 校準訊號門檻（使用者問「門檻要不要調」或報告顯示已達樣本門檻）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 track.py calibrate          # 只出提案，不寫入
 python3 track.py calibrate --apply  # 使用者明確同意後才執行
 ```
@@ -122,6 +126,7 @@ python3 track.py calibrate --apply  # 使用者明確同意後才執行
 ## 模式 4：回測（使用者想看「這套評分過去表現如何」「中短期趨勢」）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 backtest.py run --years 3      # 首次約 2 小時（含法人逐日回補；TWSE 請求間隔 3 秒），之後只補新的月份與交易日
 python3 backtest.py report             # 加 --horizon 7|14|30 切換逐季趨勢用的期間
 ```
@@ -153,6 +158,7 @@ Rank IC（總分與六分項，附依重疊修正的 t 值）；逐季同週比�
 ## 模式 5：全市場篩選（使用者問「台股哪些評分最高」「全市場前幾名」）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 fetch_market_daily.py sync          # 全市場日線到 ~/.stock-tracker/market.db；首次約 15 分鐘，之後每天 2 次請求
 cd ../../tw-market-rotation/scripts && python3 rotation.py sync && cd -   # 選用：產業資金流向
 python3 screen.py --top 20 --verify         # 前 20 名依產業資金流向排序，並以逐檔資料覆核
@@ -178,6 +184,7 @@ python3 screen.py --top 20 --verify         # 前 20 名依產業資金流向排
 ## 模式 6：個股詳情（使用者問「2330 的詳情／EPS／營收／法說會／新聞」，或說「重新更新 2330」）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 detail.py <代號> --fetch     # 先更新日線、估值、法人、月營收、財報、法說會再輸出（寫入 DB，只在資料主機跑）
 python3 detail.py <代號>             # 不更新資料，用 DB 現有的輸出；新聞一律即時抓、不落庫。--no-news 不抓新聞
 ```
@@ -211,6 +218,7 @@ python3 detail.py <代號>             # 不更新資料，用 DB 現有的輸�
 ## 模式 7：每日評分／分數趨勢（使用者問「每天的分數」「分數趨勢」「評分排行」「這檔分數在往上走嗎」）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 daily_score.py run                    # 觀察清單每檔抓日線 → 評最新交易日 → 存快照（source=live）；排程每日自動跑
 python3 daily_score.py backfill --days 60     # 用歷史日線回補過去 N 個交易日（source=backfill），不覆蓋 live
 python3 daily_score.py trend <代號> [--days 60]   # 單檔逐日總分與六分項，● live／○ backfill
@@ -223,6 +231,7 @@ python3 daily_score.py rank                   # 觀察清單最新分數、5 日
 **隱藏個股**（使用者說「2330 不要看了」「恢復 2330」「隱藏了哪些」時用；寫入指令只在資料主機跑）：
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 watchlist.py hide <代號> [--note ...]   # 手動隱藏
 python3 watchlist.py unhide <代號>              # 恢復
 python3 watchlist.py list                       # 已隱藏清單與原因
@@ -256,6 +265,7 @@ python3 watchlist.py auto [--dry-run]           # 套用自動隱藏（daily_sco
 ## 持股紀錄（使用者實際買進）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 positions.py add <代號> --price <成交價> --shares <股數> [--date yyyy-mm-dd] [--note ...]
 python3 positions.py close <id> --price <賣出價> [--date yyyy-mm-dd]
 python3 positions.py list [--all]
@@ -275,6 +285,7 @@ python3 positions.py list [--all]
 ## 儀表板（本機唯讀網頁）
 
 ```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
 python3 dashboard.py            # 開 http://127.0.0.1:8765 ；--port 可改埠號，Ctrl+C 結束
 python3 open_dashboard.py       # 一鍵：沒在跑就背景啟動，就緒後開瀏覽器；可重複點擊
 ```

@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: skills/_inbox/ 有新原始文件待轉換為標準 skill 格式時觸發
   version: "1.0"
-  last_updated: "2026-07-04"
+  last_updated: "2026-12-24"
 ---
 
 # Convert Skill（原始文件 → 標準格式）
@@ -101,6 +101,7 @@ metadata:
 
 ```bash
 # 移動到對應分類
+cd ~/Agent_skill
 mkdir -p skills/<category>/<new-name>
 mv skills/_inbox/<filename>.md skills/<category>/<new-name>/SKILL.md
 ```
@@ -114,7 +115,7 @@ mv skills/_inbox/<filename>.md skills/<category>/<new-name>/SKILL.md
 [ ] SKILL.md frontmatter         → description = index 的 description + " 觸發：" + index 的 triggers
 [ ] skills/llms.txt              → 在對應分類區塊加入 name / path / triggers / description
                                     （分類歸屬只存在於本檔，index.json 無 category 欄）
-[ ] python3 bin/validate-skill-index.py
+[ ] python3 ~/Agent_skill/bin/validate-skill-index.py
 ```
 
 > 🔴 **禁止**同步往 CLAUDE.md / AGENTS.md 加列。兩個 harness 的 adapter

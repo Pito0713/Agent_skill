@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 找食譜／冰箱剩食反查／排一週菜單與採購清單
   version: "1.0"
-  last_updated: "2026-08-16"
+  last_updated: "2026-12-24"
 ---
 
 # Cooking Flow（廚藝協調器）
@@ -88,8 +88,8 @@ references 與 vault 都沒有、且答案會影響輸出時才查（不是每�
 2. 定出食材與基準份量，寫成 JSON：
 
 ```bash
-cd skills/lifestyle/cooking-flow/scripts
-python3 scale.py recipe <食譜.json> --servings <人數>
+cd ~/Agent_skill/skills/lifestyle/cooking-flow/scripts
+python3 scale.py recipe <食譜.json 的完整路徑> --servings <人數>
 ```
 
 食譜 JSON 欄位：`name`、`base_servings`、`ingredients[{item, amount, unit, to_taste?}]`。
@@ -102,6 +102,7 @@ python3 scale.py recipe <食譜.json> --servings <人數>
 3. 需要單位／烤溫／烤模轉換時：
 
 ```bash
+cd ~/Agent_skill/skills/lifestyle/cooking-flow/scripts
 python3 scale.py convert 2 cup g --ingredient 麵粉
 python3 scale.py temp 350 F
 python3 scale.py pan --from 20 --to 23
@@ -133,8 +134,8 @@ python3 scale.py pan --from 20 --to 23
 3. 寫成菜單 JSON（`meals[{name, ingredients[{item, amount, unit}]}]`）後產清單：
 
 ```bash
-cd skills/lifestyle/cooking-flow/scripts
-python3 shopping_list.py <菜單.json>
+cd ~/Agent_skill/skills/lifestyle/cooking-flow/scripts
+python3 shopping_list.py <菜單.json 的完整路徑>
 ```
 
 輸出已依採買動線分區、標出每項食材被哪幾道菜用到（抽換菜色時才知道要刪什麼）。
