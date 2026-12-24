@@ -47,7 +47,7 @@ def load_ledger(path: Path, stats: ScanStats) -> dict:
     try:
         return skill_ledger.load(path)
     except (OSError, ValueError) as error:
-        stats.warnings.append(f"usage ledger unreadable, so last-known is empty: {error}")
+        stats.warnings.append(f"usage ledger unreadable, so last-known only shows this scan: {redact(str(error))}")
         return {"coverage": {}, "skills": {}}
 
 
@@ -99,8 +99,8 @@ def render_table(rows: list[dict], tallies: dict, stats: ScanStats, ledger: dict
         "  ?     = read whose workdir is missing or inside this repo, or `/name` sent by a program —",
         "          deliberately unclassified",
         "  counts are distinct sessions, not raw hits",
-        "  last-usage = newest use in this window; last-known = newest use ever recorded, with its evidence",
-        f"  usage ledger behind last-known: {describe_ledger(ledger['coverage'])}",
+        "  last-usage = newest use in this window; last-known = newest use in the ledger or this window",
+        f"  usage ledger: {describe_ledger(ledger['coverage'])}",
         "  NOT covered: agy (Antigravity), whose conversations are sqlite blobs; SKILL.md read by Claude",
         "  through a shell command; Claude transcripts already deleted (kept 30 days by default)",
     ]
@@ -134,6 +134,7 @@ def main() -> int:
     compressed = [t for t in log_times(arguments.codex_root, "*.jsonl.zst") if not cutoff or t >= cutoff]
     ledger = load_ledger(arguments.ledger, stats)
     stats.warnings += compressed_warnings(compressed, ledger["coverage"].get("codex"))
+    skill_ledger.merge_dates(ledger["skills"], tallies["skills"])  # in memory only: this scanner never writes
     rows = build_rows(entries, tallies, ledger, has_unread_logs=bool(compressed))
     window = f"last {arguments.days}d" if arguments.days else "all history"
 

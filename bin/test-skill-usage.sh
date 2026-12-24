@@ -219,6 +219,9 @@ scan --days 0 --json > "$WORK/ledger-ok.json"
 scan --days 0 > "$WORK/ledger-ok.txt"
 echo '{broken' > "$WORK/ledger.json"
 scan --days 30 --json > "$WORK/ledger-bad.json"
+mkdir -p "$WORK/home/ledger.json"  # a folder in place of the file: the error message quotes its path
+HOME="$WORK/home" python3 "$SCANNER" --repo "$REPO" --claude-root "$WORK/claude/projects" \
+  --codex-root "$WORK/codex/sessions" --ledger "$WORK/home/ledger.json" --days 30 --json > "$WORK/ledger-dir.json"
 
 python3 - "$WORK" <<'PY'
 import json, pathlib, sys
@@ -249,13 +252,16 @@ by_name = {row["name"]: row for row in recorded["skills"]}
 table = (work / "ledger-ok.txt").read_text(encoding="utf-8")
 check("ledger date is shown with its evidence", by_name["mentor-neuro"]["last_known"],
       "2026-08-10 read, 2026-08-20 ?")
-check("no ledger entry stays empty", by_name["mentor-science"]["last_known"], "")
+check("no use anywhere stays empty", by_name["mentor-science"]["last_known"], "")
+check("a use the ledger has not recorded yet still counts", by_name["code-review"]["last_known"], "2026-08-08 inv")
 check("table shows the ledger date",
       any(x.startswith("mentor-neuro ") and x.endswith("2026-08-10 read, 2026-08-20 ?") for x in table.splitlines()), True)
 check("table states what the ledger covers", "Claude since 2026-08-02, Codex since 2026-08-01" in table, True)
 check("covered logs only warn about counts", len(recorded["warnings"]), 1)
 check("damaged ledger is reported", ["ledger unreadable" in note for note in broken["warnings"]], [True])
 check("damaged ledger leaves dates empty", {row["last_known"] for row in broken["skills"]}, {""})
+note = "".join(load("ledger-dir.json")["warnings"])
+check("home folder is not printed", ["ledger unreadable" in note, str(work / "home") in note], [True, False])
 check("table carries the warning too", "WARNING: 1 compressed" in (work / "zst.txt").read_text(encoding="utf-8"), True)
 check("no warning when the window starts later", recent["warnings"], [])
 check("real zeros when the window starts later", {row["read"] for row in recent["skills"]}, {0})
