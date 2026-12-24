@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 需要先查既有知識（repo knowledge/ 或 Obsidian vault）再回答時觸發
   version: "1.1"
-  last_updated: "2026-12-24"
+  last_updated: "2026-12-25"
 ---
 
 # Knowledge Search（知識檢索）
@@ -72,8 +72,8 @@ exit code：0 有命中／1 無命中／2 設定或讀取錯誤——照 stderr 
 ## Phase 3：讀取命中片段
 
 ```bash
-# 每個要讀的檔案跑一次，路徑貼 Phase 2 輸出的那一行
-grep -iF -A 5 -B 2 -e "關鍵字1" -e "關鍵字2" "<命中檔案的完整路徑>" | head -20
+# 每個要讀的檔案跑一次：路徑貼 Phase 2 輸出的那一行，關鍵字和 Phase 2 用同一組
+grep -iF -A 5 -B 2 -e "關鍵字1" -e "關鍵字2" -e "關鍵字3" "<命中檔案的完整路徑>" | head -20
 ```
 
 **上限：最多 3 個檔案、每檔最多 2 個片段**，避免 context 爆掉。命中 > 5 筆時只取跨關鍵字命中次數最多的 3 筆。

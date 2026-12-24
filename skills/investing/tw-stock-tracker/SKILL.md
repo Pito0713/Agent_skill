@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 台股個股技術面評分／進場點位／預測對帳與校準
   version: "1.0"
-  last_updated: "2026-12-24"
+  last_updated: "2026-12-25"
 ---
 
 # 台股進場評分與 Track Record 追蹤
@@ -110,8 +110,14 @@ python3 track.py report
 
 ```bash
 cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
-python3 track.py calibrate          # 只出提案，不寫入
-python3 track.py calibrate --apply  # 使用者明確同意後才執行
+python3 track.py calibrate   # 只出提案，不寫入
+```
+
+使用者看過提案並明確同意後，才執行這一段：
+
+```bash
+cd ~/Agent_skill/skills/investing/tw-stock-tracker/scripts
+python3 track.py calibrate --apply
 ```
 
 用已對帳樣本重挑偏多／偏空門檻（候選 50–75／25–50，步距 5）。依時間切前 70% 挑、

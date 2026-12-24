@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 剛加入新專案需系統性了解架構與技術堆疊時觸發
   version: "1.0"
-  last_updated: "2026-12-24"
+  last_updated: "2026-12-25"
 ---
 
 # Onboarding — Orchestrator
@@ -27,12 +27,12 @@ metadata:
 確認是否有前一次 session 留下的專案摘要可供參考。
 
 ```bash
-# 專案基本資訊
+# 專案基本資訊（在專案根目錄執行）
 ls README.md CHANGELOG.md package.json pyproject.toml go.mod 2>/dev/null
 git log --oneline -10          # 近期變更
 git branch -a                  # 分支結構
 # 程式碼規模（行數）：只算 git 追蹤的文字檔，不含說明、JSON 與 lock 檔
-git grep -cI '' -- ':!*.md' ':!*.json' ':!*.lock' ':!*lock.yaml' | awk -F: '{n += $NF} END {print n+0}'
+git grep -cI '' -- ':!*.md' ':!*.json' ':!*.lock' ':!*lock.yaml' | awk -F: '{n += $NF} END {print NR ? n : "算不出來（不是 git 專案，或沒有程式碼）"}'
 ```
 
 **輸出**：「專案規模：[行數]，近期活躍分支：[清單]」
@@ -41,7 +41,7 @@ git grep -cI '' -- ':!*.md' ':!*.json' ':!*.lock' ':!*lock.yaml' | awk -F: '{n +
 
 ## Phase 1：架構掃描
 
-若專案規模小（< 5000 行）→ Claude 直接讀取
+若專案規模小（< 5000 行）→ Claude 直接讀取。算不出來就先列出檔案，再判斷大小
 
 若專案規模大，詢問：
 > 「是否啟用 codex 掃描整個 codebase？(y/n)」
@@ -49,7 +49,7 @@ git grep -cI '' -- ':!*.md' ':!*.json' ':!*.lock' ':!*lock.yaml' | awk -F: '{n +
 **y：**（codex 依 `cli-delegate` 前置確認偵測；在專案根目錄執行，codex 會自己讀檔，不用先匯出程式碼）
 ```bash
 # Bash tool timeout 建議 570000 ms（cli-delegate 模式 B）
-~/Agent_skill/bin/codex-ro.sh "閱讀這個專案的程式碼，分析整體架構，條列以下內容，每項不超過 5 行：
+~/Agent_skill/bin/codex-ro.sh "閱讀這個專案的程式碼，分析整體架構，條列以下內容，總共不超過 20 行：
 1. 專案用途（一句話）
 2. 主要模組與職責（條列）
 3. 技術堆疊（框架 / DB / 外部服務）
