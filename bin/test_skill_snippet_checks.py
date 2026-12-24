@@ -122,6 +122,23 @@ class SnippetCheckTests(unittest.TestCase):
         block = '```bash\n# 掃描\nfind ./src -name "*.ts" -o -name "*.go" | \\\n  xargs cat | codex-ro.sh --stdin "分析"\n```'
         self.assert_found(block, "3: find ")
 
+    def test_skill_named_as_a_file(self) -> None:
+        # debug-flow 舊版 190 行、tech-lead-mode 舊版 213 行（在程式碼區塊裡）
+        self.assert_found("| `demo.md` | Phase 1 系統性縮小範圍 |", "1: 沒有 demo.md ")
+        self.assert_found("```\ndemo.md    Phase 2 完成後 → demo.md\n```", "2: 沒有 demo.md ")
+
+    def test_files_that_may_share_a_skill_name(self) -> None:
+        for name, markdown in {
+            "帶路徑的是別的檔案": "寫進 `docs/demo.md`，或 `~/notes/demo.md`",
+            "不是 skill 的檔名": "更新 `README.md` 與 my-demo.md",
+            "正確的引用": "依 `demo` 前置確認，見 `skills/life/demo/SKILL.md`",
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.found(markdown), [])
+        (self.package / "references").mkdir()
+        (self.package / "references/demo.md").touch()
+        self.assertEqual(self.found("見同資料夾的 demo.md", "references/usage.md"), [])
+
     def test_references_and_unclosed_block(self) -> None:
         errors = self.found('說明\n\n```sh\npython3 scale.py "$A"', "references/usage.md")
         self.assertEqual([error.split(" ")[0] for error in errors], ["4:", "4:"])

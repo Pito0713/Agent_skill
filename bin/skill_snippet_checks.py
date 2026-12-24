@@ -1,4 +1,4 @@
-"""skill 文件裡的 shell 指令必須能單獨照抄執行（ADR-042）。
+"""skill 文件裡的 shell 指令必須能單獨照抄執行（ADR-042），引用的 skill 檔案必須存在（ADR-044）。
 
 harness 每次呼叫 shell 都是新的程序：前一段設的變數不會留下，工作目錄會回到使用者的專案。
 由 validate-skill-index.py 呼叫，所以 pre-commit 與 skill-health 都會跑到。
@@ -53,6 +53,8 @@ SCRIPT_RUN = re.compile(r"\b(?:python3?|bash|sh)\s+(?:-\w+\s+)*([\w.][\w./-]*\.(
 SPLIT_FILE_LIST = re.compile(
     r"(?<![=\"'])\$\(\s*find\b|\bfind\b[^|;&]*\|[\s\\]*xargs\b(?![^|\n]*\s(?:-\w*0|--null)\b)"
 )
+# 前面帶路徑的是使用者專案裡的檔案，不算
+MARKDOWN_FILE = re.compile(r"(?<![\w./-])([a-z][\w-]*)\.md\b")
 
 Finding = tuple[int, str]  # （在指令中的位置, 說明）
 
@@ -211,9 +213,25 @@ def document_errors(document: Path, repository: Path) -> list[str]:
     return errors
 
 
+def missing_skill_files(document: Path, repository: Path, skills: set[str]) -> Iterator[str]:
+    """skill 是資料夾，內文在 <名稱>/SKILL.md；寫成 <名稱>.md 會讓人去找不存在的檔案。"""
+    for number, line in enumerate(document.read_text(encoding="utf-8").split("\n"), 1):
+        for name in dict.fromkeys(MARKDOWN_FILE.findall(line)):  # 同一行的同一個名稱只報一次
+            if name in skills and not (document.parent / f"{name}.md").exists():
+                yield (
+                    f"{document.relative_to(repository).as_posix()}:{number}: "
+                    f"沒有 {name}.md 這個檔案（引用 skill 只寫名稱 `{name}`）"
+                )
+
+
 def snippet_errors(repository: Path) -> list[str]:
+    documents = [
+        document for document in sorted((repository / "skills").rglob("*.md"))
+        if not document.relative_to(repository).as_posix().startswith(EXCLUDED_PREFIX)
+    ]
+    skills = {document.parent.name for document in documents if document.name == "SKILL.md"}
     errors: list[str] = []
-    for document in sorted((repository / "skills").rglob("*.md")):
-        if not document.relative_to(repository).as_posix().startswith(EXCLUDED_PREFIX):
-            errors.extend(document_errors(document, repository))
+    for document in documents:
+        errors.extend(document_errors(document, repository))
+        errors.extend(missing_skill_files(document, repository, skills))
     return errors

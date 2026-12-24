@@ -5,12 +5,12 @@ description: |
 metadata:
   trigger: 新增 API endpoint / React 元件 / bug fix 時查閱標準步驟
   version: "1.0"
-  last_updated: "2026-06-09"
+  last_updated: "2026-12-24"
 ---
 
 # Coding Workflow — 常見模式速查
 
-> 配合 `coding-workflow-core.md` 使用，實作前翻閱對應模式。
+> 配合 `coding-workflow-core` 使用，實作前翻閱對應模式。
 
 ---
 

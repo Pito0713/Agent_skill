@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: PR review / 程式碼品質審查 / merge 前確認
   version: "1.0"
-  last_updated: "2026-07-04"
+  last_updated: "2026-12-24"
 ---
 
 # Code Review — Orchestrator
@@ -24,7 +24,7 @@ metadata:
 
 ## Phase 0：偵測專案類型
 
-照 `coding-workflow-core.md` Phase 0 的偵測表執行（單一事實來源，不在本檔重複維護）。
+照 `coding-workflow-core` Phase 0 的偵測表執行（單一事實來源，不在本檔重複維護）。
 
 **輸出**：「偵測到：[技術堆疊]，載入對應規則」
 
@@ -129,12 +129,12 @@ metadata:
 
 ## Phase 5：交叉驗證（冷啟動）
 
-依 `cli-delegate.md` 模式 C 執行。**鐵律：reviewer 不得看到 Phase 1–4 的初步報告**（避免錨定偏誤），只收原始碼與審查維度；codex 不可用時強制走模式 C 的 Claude Subagent Fallback，不得跳過。
+依 `cli-delegate` 模式 C 執行。**鐵律：reviewer 不得看到 Phase 1–4 的初步報告**（避免錨定偏誤），只收原始碼與審查維度；codex 不可用時強制走模式 C 的 Claude Subagent Fallback，不得跳過。
 
 ### Step 1：codex 冷啟動獨立審查
 
 ```bash
-# codex 依 cli-delegate.md 前置確認偵測
+# codex 依 cli-delegate 前置確認偵測
 # Bash tool timeout 建議 570000 ms
 
 # 範圍為 git diff
@@ -156,7 +156,7 @@ git diff HEAD | ~/Agent_skill/bin/codex-ro.sh --stdin "審查這個 diff，僅�
 收到結果後，與 Phase 1–4 的初步報告逐條比對：
 
 - **雙方一致** → 信心提升，直接納入最終報告
-- **codex 獨有** → 讀實際程式碼逐條查證（流程照 `tech-lead-mode.md` Phase 4），CONFIRMED 才納入，REJECTED 記一句原因
+- **codex 獨有** → 讀實際程式碼逐條查證（流程照 `tech-lead-mode` Phase 4），CONFIRMED 才納入，REJECTED 記一句原因
 - **Claude 獨有** → 保留並在報告中標注「來源：Claude 單方發現」
 - **結論相左** → 列入最終報告的 ⚖️ 爭議項目區塊，說明最終採用誰的判斷與原因
 

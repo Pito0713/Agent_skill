@@ -46,7 +46,7 @@ git grep -cI '' -- ':!*.md' ':!*.json' ':!*.lock' ':!*lock.yaml' | awk -F: '{n +
 若專案規模大，詢問：
 > 「是否啟用 codex 掃描整個 codebase？(y/n)」
 
-**y：**（codex 依 `cli-delegate.md` 前置確認偵測；在專案根目錄執行，codex 會自己讀檔，不用先匯出程式碼）
+**y：**（codex 依 `cli-delegate` 前置確認偵測；在專案根目錄執行，codex 會自己讀檔，不用先匯出程式碼）
 ```bash
 # Bash tool timeout 建議 570000 ms（cli-delegate 模式 B）
 ~/Agent_skill/bin/codex-ro.sh "閱讀這個專案的程式碼，分析整體架構，條列以下內容，每項不超過 5 行：
@@ -65,7 +65,7 @@ git grep -cI '' -- ':!*.md' ':!*.json' ':!*.lock' ':!*lock.yaml' | awk -F: '{n +
 
 ## Phase 2：技術堆疊偵測
 
-依據 `coding-workflow-core.md` Phase 0 自動偵測：
+依據 `coding-workflow-core` Phase 0 自動偵測：
 
 ```bash
 ls tsconfig.json next.config.* requirements.txt pyproject.toml 2>/dev/null

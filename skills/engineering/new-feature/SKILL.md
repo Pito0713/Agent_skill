@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 開發全新功能 / 新增 API 或 UI 功能時觸發
   version: "1.0"
-  last_updated: "2026-07-04"
+  last_updated: "2026-12-24"
 ---
 
 # New Feature — Orchestrator
@@ -23,7 +23,7 @@ metadata:
 
 ## Phase 0：偵測專案類型 + 載入對應規則
 
-照 `coding-workflow-core.md` Phase 0 的偵測表執行（單一事實來源，不在本檔重複維護）。
+照 `coding-workflow-core` Phase 0 的偵測表執行（單一事實來源，不在本檔重複維護）。
 
 **輸出**：「偵測到：[技術堆疊]，載入對應規則，開始規劃」
 
@@ -31,7 +31,7 @@ metadata:
 
 ## Phase 1：理解與確認需求
 
-依據 `coding-workflow-core.md` Phase 1：
+依據 `coding-workflow-core` Phase 1：
 
 ```
 [ ] 讀取相關現有檔案，理解架構
@@ -153,7 +153,7 @@ metadata:
 
 詢問使用者：「是否啟用 codex 交叉驗證？(y/n)」
 
-**y：**（codex 與安全設定依 `cli-delegate.md` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
+**y：**（codex 與安全設定依 `cli-delegate` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
 ```bash
 # Bash tool timeout 建議 570000 ms
 git diff HEAD | ~/Agent_skill/bin/codex-ro.sh --stdin "
@@ -169,7 +169,7 @@ git diff HEAD | ~/Agent_skill/bin/codex-ro.sh --stdin "
 繁體中文。"
 ```
 
-收到結果後 Claude 逐條查證裁決（流程照 `tech-lead-mode.md` Phase 4），CONFIRMED 且 MEDIUM 以上問題回到 Phase 4 修正。
+收到結果後 Claude 逐條查證裁決（流程照 `tech-lead-mode` Phase 4），CONFIRMED 且 MEDIUM 以上問題回到 Phase 4 修正。
 
 ---
 

@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 上線 / deploy / release 前系統性檢查
   version: "1.0"
-  last_updated: "2026-07-04"
+  last_updated: "2026-12-24"
 ---
 
 # Deploy Prep — Orchestrator
@@ -135,7 +135,7 @@ E2E 部分依 `~/Agent_skill/skills/engineering/testing-strategy/references/test
 ```
 [ ] main / master branch 是最新狀態
 [ ] 無未解決的 merge conflict
-[ ] CHANGELOG 或版本紀錄已更新（version-log.md）
+[ ] CHANGELOG 或版本紀錄已更新（version-log）
 [ ] 已打 release tag（git tag v[version]）
 [ ] PR 已 approved（若有 review 流程）
 ```
@@ -146,7 +146,7 @@ E2E 部分依 `~/Agent_skill/skills/engineering/testing-strategy/references/test
 
 詢問使用者：「是否啟用 codex 最終交叉驗證？(y/n)」
 
-**y：**（codex 依 `cli-delegate.md` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
+**y：**（codex 依 `cli-delegate` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
 ```bash
 # 審查範圍：上次 release 到現在的全部變更，不是只有最後一個 commit
 # 無 tag 時改用使用者指定的範圍（例：main..release-branch）
@@ -206,7 +206,7 @@ codex 驗證：[通過 / 發現 N 個風險，已處理 N 個 / 未啟用]
 | 角色 | 負責 Phase |
 |------|------|
 | Orchestrator（本 skill）| 全流程控制、BLOCKER 裁決 |
-| `code-review.md` | Phase 1 完整 code review |
+| `code-review` | Phase 1 完整 code review |
 | `security-review` 的 backend 清單 | Phase 2 後端安全合規 |
 | `security-review` 的 frontend 清單 | Phase 2 前端安全合規 |
 | `security-review` 的 owasp 清單 | Phase 2 合規報告（重大版本）|

@@ -52,7 +52,7 @@ metadata:
 若問題涉及大型檔案或整個 codebase，詢問：
 > 「是否啟用 codex 掃描協助定位？(y/n)」
 
-**y：**（codex 依 `cli-delegate.md` 前置確認偵測；在專案根目錄執行，codex 會自己讀檔，不用先匯出程式碼）
+**y：**（codex 依 `cli-delegate` 前置確認偵測；在專案根目錄執行，codex 會自己讀檔，不用先匯出程式碼）
 ```bash
 # Bash tool timeout 建議 570000 ms（cli-delegate 模式 B）
 ~/Agent_skill/bin/codex-ro.sh "在這個專案的程式碼裡，定位以下問題的可能來源，條列相關模組與程式碼位置，不超過 15 行。
@@ -123,7 +123,7 @@ metadata:
 
 詢問使用者：「是否啟用 codex 交叉驗證修正是否完整？(y/n)」
 
-**y：**（codex 依 `cli-delegate.md` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
+**y：**（codex 依 `cli-delegate` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
 ```bash
 # Bash tool timeout 建議 570000 ms（cli-delegate 模式 C）
 git diff HEAD | ~/Agent_skill/bin/codex-ro.sh --stdin "
@@ -186,7 +186,7 @@ codex 驗證：[通過 / 發現 N 個疑慮已處理 / 未啟用]
 | 角色 | 負責 Phase |
 |------|------|
 | Orchestrator（本 skill）| 全流程控制、假設裁決 |
-| `debug.md` | Phase 1 系統性縮小範圍 |
+| `debug` | Phase 1 系統性縮小範圍 |
 | `cli-delegate` 模式 B | Phase 1 大檔掃描協助定位 |
 | `cli-delegate` 模式 C | Phase 4 修正交叉驗證 |
 

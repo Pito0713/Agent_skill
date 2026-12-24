@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 任務易卡關 / scope creep / 需工單化管理時觸發
   version: "1.0"
-  last_updated: "2026-07-07"
+  last_updated: "2026-12-24"
 ---
 
 # Tech Lead Mode
@@ -26,7 +26,7 @@ metadata:
 - 使用者主動要求「tech lead 模式」
 ```
 
-### ⏭ 不啟用（維持 `coding-workflow-core.md` 正常流程即可）
+### ⏭ 不啟用（維持 `coding-workflow-core` 正常流程即可）
 
 ```
 - 單一檔案、變更 < 15 行
@@ -44,7 +44,7 @@ metadata:
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------- |
 | **Orchestrator**（Claude 本身）           | 切工單、定驗收條件、委派 executor、仲裁 reviewer 發現、跑 close gate、決定 close/reopen/escalate | 親自大量寫 code                  |
 | **Executor**（見下方委派協定）            | 依工單執行、回報 plan + diff + 測試結果 + 剩餘風險                                               | 決定任務算不算完成、決定驗收標準 |
-| **Reviewer**（`cli-delegate.md` Mode C） | 挑毛病、報風險、報 edge case                                                                     | 決定要不要修、直接改 code        |
+| **Reviewer**（`cli-delegate` Mode C） | 挑毛病、報風險、報 edge case                                                                     | 決定要不要修、直接改 code        |
 | **人類**（使用者）                        | 產品行為判斷、風險是否可接受、最終驗收                                                           | 盯每一行 diff                    |
 
 ---
@@ -114,7 +114,7 @@ Antigravity 等價參數：`TypeName: "self"` + `Workspace: "branch"`（隔離�
 
 高風險 ticket（金流、正式環境、既有 gate）預設啟用；一般 ticket 詢問使用者是否啟用。
 
-沿用 `cli-delegate.md` Mode C：
+沿用 `cli-delegate` Mode C：
 
 ```
 git diff HEAD | ~/Agent_skill/bin/codex-ro.sh --stdin "審查 <stdin> 的 diff，僅回報問題，不提供修改方案。
@@ -129,7 +129,7 @@ git diff HEAD | ~/Agent_skill/bin/codex-ro.sh --stdin "審查 <stdin> 的 diff�
 繁體中文。"
 ```
 
-agy 不可用時走 `cli-delegate.md` 的 Claude Subagent Fallback（冷啟動審查，不可省略）。
+agy 不可用時走 `cli-delegate` 的 Claude Subagent Fallback（冷啟動審查，不可省略）。
 
 **鐵律：Reviewer 的發現不能直接被信任，也不能被直接忽略。** 進 Phase 4 逐條查證。
 
@@ -206,15 +206,15 @@ Round 之間不共用「記憶」，只共用 ticket 文件本身——這是刻
 
 ## 與既有 Orchestrator 的關係
 
-本 skill 不取代 `new-feature.md` / `debug-flow.md` / `deploy-prep.md`，而是它們在進入實作 Phase 前的一個條件分支：
+本 skill 不取代 `new-feature` / `debug-flow` / `deploy-prep`，而是它們在進入實作 Phase 前的一個條件分支：
 
 ```
-new-feature.md   Phase 3（實作計畫）完成後 → 符合啟用條件？→ 走 tech-lead-mode 取代 Phase 4（實作執行）
-debug-flow.md    Phase 2（假設驗證）確認根因後 → 符合啟用條件？→ 走 tech-lead-mode 取代 Phase 3（修正）
-coding-workflow-core.md  Phase 2（計畫）完成後 → 同上邏輯
+new-feature   Phase 3（實作計畫）完成後 → 符合啟用條件？→ 走 tech-lead-mode 取代 Phase 4（實作執行）
+debug-flow    Phase 2（假設驗證）確認根因後 → 符合啟用條件？→ 走 tech-lead-mode 取代 Phase 3（修正）
+coding-workflow-core  Phase 2（計畫）完成後 → 同上邏輯
 ```
 
-> 已接線：`coding-workflow-core.md` Phase 2→3、`new-feature.md` Phase 3→4、`debug-flow.md` Phase 2→3 皆已加入本 mode 的判斷檢查點；`CLAUDE.md` 按需載入表與 `skills/llms.txt` 索引已收錄觸發詞。
+> 已接線：`coding-workflow-core` Phase 2→3、`new-feature` Phase 3→4、`debug-flow` Phase 2→3 皆已加入本 mode 的判斷檢查點；`CLAUDE.md` 按需載入表與 `skills/llms.txt` 索引已收錄觸發詞。
 
 ---
 
@@ -235,7 +235,7 @@ coding-workflow-core.md  Phase 2（計畫）完成後 → 同上邏輯
 | ------------ | -------------------------------------------------------------------------------------------- |
 | Orchestrator | Claude 本身，本 skill 全流程控制                                                             |
 | Executor     | harness subagent + 隔離工作區（預設，參數查 model-orchestration §2 適配表）或 agy CLI（需臨時授權，見 Phase 2 Path B） |
-| Reviewer     | `cli-delegate.md` Mode C（agy 或 Claude Subagent Fallback）                                 |
+| Reviewer     | `cli-delegate` Mode C（agy 或 Claude Subagent Fallback）                                 |
 | 人類終審     | ESCALATE 結果的唯一裁決者                                                                    |
 
 ---

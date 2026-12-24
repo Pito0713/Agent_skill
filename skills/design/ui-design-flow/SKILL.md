@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: 規劃頁面／功能 UI；也涵蓋單獨要 IA、wireframe 或視覺規格的情況
   version: "2.0"
-  last_updated: "2026-08-25"
+  last_updated: "2026-12-24"
 ---
 
 # UI Design Flow（UI 設計協調器）
@@ -118,7 +118,7 @@ metadata:
 
 詢問使用者：「是否啟用 codex 驗證設計合理性？(y/n)」
 
-**y：**（codex 依 `cli-delegate.md` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
+**y：**（codex 依 `cli-delegate` 前置確認；codex 不可用時走模式 C 的 Claude Subagent Fallback）
 
 ```bash
 # Bash tool timeout 建議 570000 ms（cli-delegate 模式 C）
