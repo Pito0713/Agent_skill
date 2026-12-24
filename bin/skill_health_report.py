@@ -28,6 +28,7 @@ CHECKS = [
     ("A10", "repo 狀態"),
     ("A11", "觸發詞與分流樣本"),
     ("A12", "技能依賴與腳本接線"),
+    ("A13", "skill 最後使用日紀錄"),
 ]
 SYMBOLS = {"ok": "✅", "warn": "⚠️", "fail": "❌", "crash": "💥"}
 STATUS_ORDER = ["ok", "warn", "fail", "crash"]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skill-health.sh — skill 制度體檢（A 層）：唯讀跑 A1–A12，寫 Markdown 報告，與上次比對。
+# skill-health.sh — skill 制度體檢（A 層）：唯讀跑 A1–A13，寫 Markdown 報告，與上次比對。
 #
 # 對應 maintenance-protocol §7 版本（2026-11 現況）：
 #   第 1 查 = 四份索引（CLAUDE.md / CLAUDE.global.md / AGENTS.md / GEMINI.md）各 ≤150 行、AGENTS.md ≤16KB
@@ -8,11 +8,11 @@
 #
 # 用法：bash bin/skill-health.sh [--with-review]
 #   --with-review  追加 B 層：以 claude -p（只給 Read/Grep/Glob）做模型審查，邏輯在 skill_health_review.sh
-# 只讀：不改 repo、不 fetch；唯一的寫入是報告目錄。體檢發現問題仍 exit 0（只出報告）。
+# 只讀：不改 repo、不 fetch；唯一的寫入是報告目錄（含 A13 的最後使用日紀錄）。體檢發現問題仍 exit 0（只出報告）。
 #
 # 環境變數（皆可選）：
 #   SKILL_HEALTH_REPO            要檢查的 repo 根（預設：本腳本所在 repo）
-#   SKILL_HEALTH_HOME            A3 symlink 與 A7 下游掃描用的 HOME（預設 $HOME）
+#   SKILL_HEALTH_HOME            A3 symlink、A7 下游掃描與 A13 對話紀錄用的 HOME（預設 $HOME）
 #   SKILL_HEALTH_REPORT_DIR      報告目錄（預設 $HOME/.agent-reports/skill-health）
 #   SKILL_HEALTH_DATE            報告日期 YYYY-MM-DD（預設今天；測試用）
 #   SKILL_HEALTH_SKIP_DOWNSTREAM 設為 1 略過 A7
@@ -41,7 +41,6 @@ INDEX_LINE_LIMIT=150
 AGENTS_BYTE_LIMIT=16384
 CODE_LINE_LIMIT=300
 INLINE_SECTIONS=("常駐核心規則" "核心鐵律" "記憶與交接" "溝通規範")
-CHECK_IDS=(A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12)
 
 log_message() { printf 'skill-health: %s\n' "$*" >&2; }
 
@@ -201,6 +200,12 @@ run_check() {
 check_a11_triggers() { python3 "$SCRIPT_DIR/skill_health_contracts.py" "$REPO" routes; }
 check_a12_wiring() { python3 "$SCRIPT_DIR/skill_health_contracts.py" "$REPO" wiring; }
 
+# 對話紀錄會被刪除或壓縮，所以趁還讀得到時記下日期。寫在報告目錄，不寫 repo
+check_a13_last_used() {
+  python3 "$SCRIPT_DIR/skill_ledger.py" --repo "$REPO" --ledger "$REPORT_DIR/skill-last-used.json" \
+    --claude-root "$HOME_DIR/.claude/projects" --codex-root "$HOME_DIR/.codex/sessions"
+}
+
 run_all_checks() {
   run_check A1 check_a1_index_consistency
   run_check A2 check_a2_index_sizes
@@ -214,6 +219,7 @@ run_all_checks() {
   run_check A10 check_a10_repo_state
   run_check A11 check_a11_triggers
   run_check A12 check_a12_wiring
+  run_check A13 check_a13_last_used
 }
 
 # 只刪檔名符合 YYYY-MM-DD.md 的檔案，保留最新 KEEP_COUNT 份

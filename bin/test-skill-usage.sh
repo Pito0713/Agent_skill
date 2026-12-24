@@ -132,7 +132,7 @@ PY
 
 echo "== scanning fixtures =="
 python3 "$SCANNER" --repo "$REPO" --claude-root "$WORK/claude/projects" \
-  --codex-root "$WORK/codex/sessions" --days 0 --json > "$WORK/out.json"
+  --codex-root "$WORK/codex/sessions" --ledger "$WORK/ledger.json" --days 0 --json > "$WORK/out.json"
 
 python3 - "$WORK/out.json" "$REPO" <<'PY'
 import json, sys
@@ -156,6 +156,7 @@ check("custom_tool_call schema recognised", rows["debug"]["read"], 1)
 check("read from a downstream project", rows["debug-flow"]["read"], 1)
 check("edit classified as maintenance", rows["handoff"]["edit"], 1)
 check("edit is not counted as usage", rows["handoff"]["read"], 0)
+check("edit does not move last_usage", rows["handoff"]["last_usage"], "")
 check("apply_patch classified as maintenance", rows["version-log"]["edit"], 1)
 check("patch body quoting a skill is not an edit", rows["mentor-neuro"]["edit"], 0)
 check("patch body quoting a skill is not a read", rows["mentor-science"]["read"], 0)
@@ -202,11 +203,22 @@ echo "== compressed Codex logs must not look like zero use =="
 # The scanner cannot read .zst, so the content does not matter. Codex keeps the original mtime.
 touch -t 202608150000 "$CODEX_ROOT/rollout-old.jsonl.zst"
 scan() {
-  python3 "$SCANNER" --repo "$REPO" --claude-root "$WORK/claude/projects" --codex-root "$WORK/codex/sessions" "$@"
+  python3 "$SCANNER" --repo "$REPO" --claude-root "$WORK/claude/projects" --codex-root "$WORK/codex/sessions" \
+    --ledger "$WORK/ledger.json" "$@"
 }
 scan --days 0 --json > "$WORK/zst.json"
 scan --days 0 > "$WORK/zst.txt"
 scan --days 30 --json > "$WORK/zst-recent.json"  # the compressed log is older than this window
+# A ledger that saw the log before it was compressed, then a damaged one
+cat > "$WORK/ledger.json" <<'JSON'
+{"version": 1, "skills": {"mentor-neuro": {"read": "2026-08-10", "unknown": "2026-08-20"}},
+ "coverage": {"claude": {"since": "2026-08-02", "until": "2026-09-01T00:00:00+00:00"},
+              "codex": {"since": "2026-08-01", "until": "2026-09-01T00:00:00+00:00"}}}
+JSON
+scan --days 0 --json > "$WORK/ledger-ok.json"
+scan --days 0 > "$WORK/ledger-ok.txt"
+echo '{broken' > "$WORK/ledger.json"
+scan --days 30 --json > "$WORK/ledger-bad.json"
 
 python3 - "$WORK" <<'PY'
 import json, pathlib, sys
@@ -229,9 +241,21 @@ check("unreadable period is not reported as 0", [unused[k] for k in ("read", "ed
 check("Claude-only counts stay real zeros", [unused["inv"], unused["typed"]], [0, 0])
 check("uses that were seen are still counted", rows["code-review"]["read"], 1)
 check("table shows - instead of 0", line.split()[1:6], ["0", "0", "-", "-", "-"])
-check("one warning", len(everything["warnings"]), 1)
 check("warning gives count and date",
-      all(part in "".join(everything["warnings"]) for part in ("1 compressed", "2026-08-1")), True)
+      all(part in everything["warnings"][0] for part in ("1 compressed", "2026-08-1")), True)
+check("logs that no ledger ever saw get their own warning", "1 of them" in "".join(everything["warnings"][1:]), True)
+recorded, broken = load("ledger-ok.json"), load("ledger-bad.json")
+by_name = {row["name"]: row for row in recorded["skills"]}
+table = (work / "ledger-ok.txt").read_text(encoding="utf-8")
+check("ledger date is shown with its evidence", by_name["mentor-neuro"]["last_known"],
+      "2026-08-10 read, 2026-08-20 ?")
+check("no ledger entry stays empty", by_name["mentor-science"]["last_known"], "")
+check("table shows the ledger date",
+      any(x.startswith("mentor-neuro ") and x.endswith("2026-08-10 read, 2026-08-20 ?") for x in table.splitlines()), True)
+check("table states what the ledger covers", "Claude since 2026-08-02, Codex since 2026-08-01" in table, True)
+check("covered logs only warn about counts", len(recorded["warnings"]), 1)
+check("damaged ledger is reported", ["ledger unreadable" in note for note in broken["warnings"]], [True])
+check("damaged ledger leaves dates empty", {row["last_known"] for row in broken["skills"]}, {""})
 check("table carries the warning too", "WARNING: 1 compressed" in (work / "zst.txt").read_text(encoding="utf-8"), True)
 check("no warning when the window starts later", recent["warnings"], [])
 check("real zeros when the window starts later", {row["read"] for row in recent["skills"]}, {0})

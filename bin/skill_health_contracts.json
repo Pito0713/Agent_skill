@@ -44,6 +44,6 @@
     "skill-health": ["bash ~/Agent_skill/bin/skill-health.sh"]
   },
   "automation": {
-    "bin/skill-health.sh": ["source \"$SCRIPT_DIR/skill_health_review.sh\"", "python3 \"$SCRIPT_DIR/skill_health_report.py\"", "python3 \"$SCRIPT_DIR/skill_health_checks.py\""]
+    "bin/skill-health.sh": ["source \"$SCRIPT_DIR/skill_health_review.sh\"", "python3 \"$SCRIPT_DIR/skill_health_report.py\"", "python3 \"$SCRIPT_DIR/skill_health_checks.py\"", "python3 \"$SCRIPT_DIR/skill_ledger.py\""]
   }
 }

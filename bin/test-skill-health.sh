@@ -63,7 +63,7 @@ EOF
 echo '{"fixed_startup_cost":{"subtotal_bytes":100,"budget_bytes":30000,"over_budget":false},"description_threshold":{"limit_bytes":400,"over":[],"stale_waivers":[]}}'
 EOF
   cp "$REAL_REPO/bin/scan-downstream.sh" "$REAL_REPO/bin/downstream_checks.py" "$FAKE_REPO/bin/"
-  mkdir -p "$FAKE_HOME/.claude" "$FAKE_HOME/.codex" "$FAKE_HOME/.gemini"
+  mkdir -p "$FAKE_HOME/.claude/projects" "$FAKE_HOME/.codex/sessions" "$FAKE_HOME/.gemini"
   for name in CLAUDE.md AGENTS.md GEMINI.md; do echo "x" >"$FAKE_HOME/Agent_skill/$name"; done
   ln -s "$FAKE_HOME/Agent_skill/CLAUDE.md" "$FAKE_HOME/.claude/CLAUDE.md"
   ln -s "$FAKE_HOME/Agent_skill/AGENTS.md" "$FAKE_HOME/.codex/AGENTS.md"
@@ -91,6 +91,7 @@ test_all_green() {
   assert_contains "（二）" "標題含星期"
   assert_equals "$(grep -c . "$FAKE_REPORTS/2026-11-10.md")" 2 "報告本體只有一行 + 機器可讀註解"
   assert_contains "skill-health-json" "stdout 含機器可讀 JSON"
+  assert_equals "$(grep -c '"coverage"' "$FAKE_REPORTS/skill-last-used.json")" 1 "A13 寫出最後使用日紀錄"
 }
 
 test_single_failure() {
@@ -98,28 +99,30 @@ test_single_failure() {
   new_world fail; touch "$FAKE_REPO/.flag-a1-fail"; run_health 2026-11-10
   assert_equals "$RC" 0 "發現問題仍 exit 0（只出報告）"
   assert_contains "❌ A1" "A1 標 ❌"
-  assert_contains "A 層 ✅ 11 / ⚠️ 0 / ❌ 1 / 💥 0" "摘要行計數正確"
+  assert_contains "A 層 ✅ 12 / ⚠️ 0 / ❌ 1 / 💥 0" "摘要行計數正確"
   assert_contains "B 層 略過（未啟用 --with-review）" "B 層固定略過"
   assert_contains "B-LAYER-INSERTION-POINT" "預留 B 層插入點"
 }
 
 test_single_crash() {
   echo "[單項 💥]"
-  new_world crash; touch "$FAKE_REPO/.flag-a1-crash"; rm "$FAKE_REPO/bin/token-budget.sh"; run_health 2026-11-10
+  new_world crash; touch "$FAKE_REPO/.flag-a1-crash"; rm "$FAKE_REPO/bin/token-budget.sh"; echo '{broken' >"$FAKE_REPORTS/skill-last-used.json"; run_health 2026-11-10
   assert_contains "💥 檢查失敗 A1" "非預期 exit → 💥（不是 ✅ 也不是 ❌）"
   assert_contains "💥 檢查失敗 A6" "工具不存在 → 💥"
   assert_contains "✅ A2" "其他檢查不中斷"
-  assert_contains "A 層 ✅ 10 / ⚠️ 0 / ❌ 0 / 💥 2" "💥 計數正確"
+  assert_contains "💥 檢查失敗 A13" "最後使用日紀錄損壞 → 💥"
+  assert_equals "$(cat "$FAKE_REPORTS/skill-last-used.json")" "{broken" "損壞的紀錄檔不覆寫"
+  assert_contains "A 層 ✅ 10 / ⚠️ 0 / ❌ 0 / 💥 3" "💥 計數正確"
 }
 
 test_other_checks_flag_problems() {
-  echo "[A3/A4/A5/A7/A8/A9 各自能抓到問題]"
+  echo "[A3/A4/A5/A7/A8/A9/A13 各自能抓到問題]"
   new_world others
   rm "$FAKE_HOME/.gemini/GEMINI.md"; ln -s "$FAKE_HOME/Agent_skill/missing.md" "$FAKE_HOME/.gemini/GEMINI.md"
   perl -i -pe "s/^內容\$/不同/" "$FAKE_REPO/GEMINI.md"
   echo "路由 ~/Agent_skill/governance/ghost.md" >>"$FAKE_REPO/AGENTS.md"
   mkdir -p "$FAKE_HOME/WakaWaka/.claude/skills"; ln -s /nonexistent/skill "$FAKE_HOME/WakaWaka/.claude/skills/broken"
-  seq 1 301 >"$FAKE_REPO/skills/demo/long.py"
+  seq 1 301 >"$FAKE_REPO/skills/demo/long.py"; touch -t 202608150000 "$FAKE_HOME/.codex/sessions/rollout-old.jsonl.zst"
   echo "見 rules/nope.md" >>"$FAKE_REPO/skills/demo/SKILL.md"
   run_health 2026-11-10
   assert_contains "❌ A3" "A3 斷線 → ❌"
@@ -128,6 +131,7 @@ test_other_checks_flag_problems() {
   assert_contains "⚠️ A7" "A7 dangling → ⚠️"
   assert_contains "下游有 1 項異常" "A7 摘要列出項數"
   assert_contains "⚠️ A8" "A8 超過 300 行 → ⚠️"
+  assert_contains "⚠️ A13 skill 最後使用日紀錄：1 份 Codex 紀錄沒有計入" "A13 沒計入的壓縮紀錄 → ⚠️"
   assert_contains "⚠️ A9" "A9 引用不存在 → ⚠️"
   assert_contains "skills/demo/long.py（301）" "A8 列出檔案與行數"
 }
@@ -237,10 +241,9 @@ EOF
   printf '#!/usr/bin/env bash\necho "boom" >&2\nexit 1\n' >"$WORLD/notify-fail.sh"
   chmod +x "$WORLD/notify-ok.sh" "$WORLD/notify-fail.sh"
   run_health 2026-11-10 SKILL_HEALTH_NOTIFY=on SKILL_HEALTH_NOTIFY_CMD="$WORLD/notify-ok.sh"
-  local args; args=$(cat "$WORLD/notify-args.txt")
-  OUT="$args"
+  OUT=$(cat "$WORLD/notify-args.txt")
   assert_contains "Skill 體檢|" "通知標題"
-  assert_contains "A 層 ✅ 12" "通知內容含摘要行"
+  assert_contains "A 層 ✅ 13" "通知內容含摘要行"
   assert_contains "$FAKE_REPORTS/2026-11-10.md" "通知內容含報告路徑"
   run_health 2026-11-11 SKILL_HEALTH_NOTIFY=on SKILL_HEALTH_NOTIFY_CMD="$WORLD/notify-fail.sh"
   assert_equals "$RC" 0 "通知失敗 exit 仍為 0"
@@ -269,7 +272,7 @@ test_contract_mutations() {
   assert_contains "A12-" "失效接線列出問題 ID"
   new_world skipped
   run_health 2026-11-11 SKILL_HEALTH_SKIP_DOWNSTREAM=1
-  assert_contains "A 層 ✅ 11 · 略過 A7" "略過的檢查不納入通過數"
+  assert_contains "A 層 ✅ 12 · 略過 A7" "略過的檢查不納入通過數"
   assert_not_contains "✅ 全部通過" "略過 A7 不可宣稱全部通過"
 }
 

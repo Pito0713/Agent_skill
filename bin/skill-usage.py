@@ -15,6 +15,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import skill_ledger
 from lib_skill_tally import EVIDENCE, aggregate, log_times
 from lib_skill_usage import ScanStats, iter_claude_events, iter_codex_events, load_index
 
@@ -30,12 +31,27 @@ def redact(text: str) -> str:
     return text.replace(str(Path.home()), "~")
 
 
-def compressed_warning(times: list[datetime]) -> str:
-    return (f"{len(times)} compressed Codex log(s), last active {times[0].date()} to {times[-1].date()}, "
-            "could not be read. Counts are minimums, and `-` does not mean zero")
+def compressed_warnings(times: list[datetime], covered: dict | None) -> list[str]:
+    if not times:
+        return []
+    notes = [f"{len(times)} compressed Codex log(s), last active {times[0].date()} to {times[-1].date()}, "
+             "could not be read. Counts are minimums, and `-` does not mean zero"]
+    never_recorded = skill_ledger.unread_logs(times, covered)
+    if never_recorded:
+        notes.append(f"{len(never_recorded)} of them were never recorded in the usage ledger, so last-known may be "
+                     "too old. Fix: plans/skill-usage-ledger.md, section 7")
+    return notes
 
 
-def build_rows(entries: list[dict], tallies: dict, has_unread_logs: bool) -> list[dict]:
+def load_ledger(path: Path, stats: ScanStats) -> dict:
+    try:
+        return skill_ledger.load(path)
+    except (OSError, ValueError) as error:
+        stats.warnings.append(f"usage ledger unreadable, so last-known is empty: {error}")
+        return {"coverage": {}, "skills": {}}
+
+
+def build_rows(entries: list[dict], tallies: dict, ledger: dict, has_unread_logs: bool) -> list[dict]:
     rows = []
     for entry in entries:
         bucket = tallies["skills"].get(entry["name"]) or {"sessions": {}, "last": {}, "harnesses": ()}
@@ -46,23 +62,29 @@ def build_rows(entries: list[dict], tallies: dict, has_unread_logs: bool) -> lis
             row[column] = None if is_unproven_zero else count
         last = max((m for key, m in bucket["last"].items() if key not in EVIDENCE["edit"]), default=None)
         row["last_usage"] = last.date().isoformat() if last else ""
+        row["last_known"] = skill_ledger.last_known(ledger["skills"].get(entry["name"], {}))
         row["harnesses"] = ",".join(sorted(bucket["harnesses"]))
         rows.append(row)
     rows.sort(key=lambda row: (-((row["typed"] + row["inv"]) * 3 + (row["read"] or 0)), row["name"]))
     return rows
 
 
-def render_table(rows: list[dict], tallies: dict, stats: ScanStats, window: str) -> str:
+def describe_ledger(coverage: dict) -> str:
+    since = [f"{harness.capitalize()} since {covered['since']}" for harness, covered in sorted(coverage.items())]
+    return "recorded " + ", ".join(since) if since else "none yet; run python3 bin/skill_ledger.py"
+
+
+def render_table(rows: list[dict], tallies: dict, stats: ScanStats, ledger: dict, window: str) -> str:
     lines = [f"# Skill usage — window: {window} (UTC)", ""]
     header = (f"{'skill':<28}{'typed':>6}{'inv':>5}{'read':>6}{'edit':>6}{'?':>4}  "
-              f"{'last-usage':<12}{'harness':<14}lifecycle")
+              f"{'last-usage':<12}{'harness':<14}{'lifecycle':<20}last-known")
     lines += [header, "-" * len(header)]
     for row in rows:
         typed, inv, read, edit, unknown = ("-" if row[column] is None else row[column] for column in EVIDENCE)
-        lines.append(
+        lines.append((
             f"{row['name']:<28}{typed:>6}{inv:>5}{read:>6}{edit:>6}{unknown:>4}  "
-            f"{row['last_usage']:<12}{row['harnesses']:<14}{row['lifecycle']}"
-        )
+            f"{row['last_usage']:<12}{row['harnesses']:<14}{row['lifecycle']:<20}{row['last_known']}"
+        ).rstrip())
     unresolved = tallies["unresolved"]
     lines += ["", f"## unresolved — not in skills/index.json ({len(unresolved)})"]
     for label, sessions in sorted(unresolved.items(), key=lambda item: -len(item[1]))[:15]:
@@ -77,6 +99,8 @@ def render_table(rows: list[dict], tallies: dict, stats: ScanStats, window: str)
         "  ?     = read whose workdir is missing or inside this repo, or `/name` sent by a program —",
         "          deliberately unclassified",
         "  counts are distinct sessions, not raw hits",
+        "  last-usage = newest use in this window; last-known = newest use ever recorded, with its evidence",
+        f"  usage ledger behind last-known: {describe_ledger(ledger['coverage'])}",
         "  NOT covered: agy (Antigravity), whose conversations are sqlite blobs; SKILL.md read by Claude",
         "  through a shell command; Claude transcripts already deleted (kept 30 days by default)",
     ]
@@ -93,6 +117,7 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=default_repo)
     parser.add_argument("--claude-root", type=Path, default=Path.home() / ".claude/projects")
     parser.add_argument("--codex-root", type=Path, default=Path.home() / ".codex/sessions")
+    parser.add_argument("--ledger", type=Path, default=skill_ledger.default_path())
     parser.add_argument("--days", type=int, default=30, help="0 means the whole history")
     parser.add_argument("--json", action="store_true", help="emit JSON instead of a table")
     arguments = parser.parse_args()
@@ -107,9 +132,9 @@ def main() -> int:
     events += list(iter_codex_events(arguments.codex_root, directories, stats))
     tallies = aggregate(events, repository, cutoff)
     compressed = [t for t in log_times(arguments.codex_root, "*.jsonl.zst") if not cutoff or t >= cutoff]
-    if compressed:
-        stats.warnings.append(compressed_warning(compressed))
-    rows = build_rows(entries, tallies, has_unread_logs=bool(compressed))
+    ledger = load_ledger(arguments.ledger, stats)
+    stats.warnings += compressed_warnings(compressed, ledger["coverage"].get("codex"))
+    rows = build_rows(entries, tallies, ledger, has_unread_logs=bool(compressed))
     window = f"last {arguments.days}d" if arguments.days else "all history"
 
     if arguments.json:
@@ -119,11 +144,12 @@ def main() -> int:
             "skills": rows,
             "unresolved": {redact(k): len(v) for k, v in tallies["unresolved"].items()},
             "skipped_lines": stats.broken_lines,
+            "ledger_coverage": ledger["coverage"],
             "warnings": stats.warnings,
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print(render_table(rows, tallies, stats, window))
+        print(render_table(rows, tallies, stats, ledger, window))
 
     if not arguments.claude_root.is_dir() and not arguments.codex_root.is_dir():
         print("ERROR: neither transcript root exists; nothing was scanned", file=sys.stderr)
