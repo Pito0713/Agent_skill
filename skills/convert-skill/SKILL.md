@@ -139,10 +139,7 @@ Output a list of issues with severity.
 ---
 name: review-code
 description: |
-  審查程式碼品質與安全性，依序檢查安全性 / 效能 / 可讀性三面向並輸出分級問題清單。
-
-  觸發場景：使用者要求審查一段程式碼的品質或安全性。
-  示例觸發：「幫我 review 這段」「檢查這段程式碼有沒有問題」「code review 一下」
+  審查程式碼品質與安全性，輸出分級問題清單。 觸發：幫我 review 這段、檢查這段程式碼有沒有問題、code review 一下
 metadata:
   trigger: 程式碼品質 / 安全性審查時觸發
   version: "1.0"

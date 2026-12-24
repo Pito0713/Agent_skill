@@ -5,7 +5,7 @@ description: |
 metadata:
   trigger: session 開始需快速建立工作 context 時觸發
   version: "1.0"
-  last_updated: "2026-06-09"
+  last_updated: "2026-12-24"
 ---
 
 # Smart Init
@@ -14,7 +14,7 @@ metadata:
 
 ## 執行步驟
 
-[ ] **讀取專案記憶** - 讀取 memory/project-context.md（如存在）- 確認目前專案目標與背景
+[ ] **讀取交接檔與專案記憶** - 先讀 `~/.agent-sessions/<專案>/latest.md`（`<專案>` 是專案根目錄名，如存在）- 再讀 memory/project-context.md（如存在）- 確認目前專案目標與背景
 
 [ ] **確認工作範疇**
 向使用者詢問：- 這次 session 的主要目標是什麼？- 有無時間限制或優先順序？- 需要繼續上次未完成的工作嗎？
