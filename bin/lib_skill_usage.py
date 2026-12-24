@@ -1,23 +1,16 @@
-"""Transcript mining for bin/skill-usage.py — extraction and aggregation only.
+"""Transcript mining for bin/skill-usage.py — extraction only.
 
-Mines Claude Code transcripts and Codex rollouts for evidence that a skill was
-used. Reports three metrics that are deliberately never merged into one number:
-
-  inv   Claude `Skill` tool call    — the model explicitly chose this skill
-  read  SKILL.md opened for reading — may be a dependency read, not a choice
-  edit  SKILL.md written to         — maintaining the skill, not using it
-
-Design, known biases and the reason `?` exists: see
-plans/skill-usage-and-self-correction.md
+Turns Claude Code transcripts and Codex rollouts into events that show a skill was
+touched. What an event proves is decided in lib_skill_tally.py. Design and known
+biases: see plans/skill-usage-and-self-correction.md
 """
 
 from __future__ import annotations
 
 import json
 import re
-from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Analysing transcripts writes skill paths into new transcripts. A scan that read
@@ -34,6 +27,8 @@ EXCLUDED_TARGET_MARKERS = ("/plans/", "skill-usage", "skill-feedback", "skill-re
 HOME_VARIABLE = r"(?:\$\{?HOME\}?)?"
 SKILL_PATH_PATTERN = re.compile(HOME_VARIABLE + r"[\w./~-]*skills/[\w./-]+/SKILL\.md")
 WORKDIR_PATTERN = re.compile(r'"(?:workdir|cwd)"\s*:\s*"([^"]+)"')
+# A typed `/name` is a user record that opens with these tags. Text quoting them does not.
+TYPED_COMMAND = re.compile(r"\s*(?:<command-message>.*?)?<command-name>/?([\w:-]+)</command-name>", re.S)
 APPLY_PATCH_TARGET = re.compile(r"\*\*\*\s+(?:Update|Add|Delete) File:\s*(\S+)")
 CODEX_CALL_TYPES = {"function_call", "custom_tool_call", "local_shell_call"}
 READ_TOOLS = {"Read", "NotebookRead"}
@@ -46,16 +41,17 @@ class Event:
     session_id: str
     call_id: str
     moment: datetime | None
-    kind: str  # invocation | read | edit
+    kind: str  # typed | invocation | read | edit
     skill: str | None  # None means it did not resolve to an indexed skill
     label: str  # canonical name, or the raw value for unresolved events
     workdir: str | None
+    by_user: bool = True  # False: a typed command sent by a program, or of unknown origin
 
 
 @dataclass
 class ScanStats:
     broken_lines: int = 0
-    missing_roots: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 def load_index(repository: Path) -> tuple[list[dict], dict[Path, str]]:
@@ -125,16 +121,29 @@ def resolve_skill(raw_path: str, workdir: str | None, directories: dict[Path, st
         return None
 
 
-def build_claude_event(record: dict, block: dict, names: set[str], directories) -> Event | None:
-    tool = block.get("name")
-    payload = block.get("input") if isinstance(block.get("input"), dict) else {}
-    common = dict(
+def claude_fields(record: dict, call_id: object) -> dict:
+    return dict(
         harness="claude",
         session_id=str(record.get("sessionId") or record.get("session_id") or "?"),
-        call_id=str(block.get("id") or ""),
+        call_id=str(call_id or ""),
         moment=parse_moment(record.get("timestamp")),
         workdir=record.get("cwd"),
     )
+
+
+def build_typed_event(record: dict, content: str, names: set[str]) -> Event | None:
+    match = TYPED_COMMAND.match(content)
+    if not match or match.group(1) not in names:
+        return None  # built-in commands such as /clear look exactly the same
+    entrypoint = record.get("entrypoint") or "sdk"
+    return Event(kind="typed", skill=match.group(1), label=match.group(1),
+                 by_user=not entrypoint.startswith("sdk"), **claude_fields(record, record.get("uuid")))
+
+
+def build_claude_event(record: dict, block: dict, names: set[str], directories) -> Event | None:
+    tool = block.get("name")
+    payload = block.get("input") if isinstance(block.get("input"), dict) else {}
+    common = claude_fields(record, block.get("id"))
     if tool == "Skill":
         raw = str(payload.get("skill") or "").strip()
         if not raw:
@@ -152,15 +161,19 @@ def build_claude_event(record: dict, block: dict, names: set[str], directories) 
 
 def iter_claude_events(root: Path, names: set[str], directories, stats: ScanStats):
     if not root.is_dir():
-        stats.missing_roots.append(f"claude transcripts not found: {root}")
+        stats.warnings.append(f"claude transcripts not found: {root}")
         return
     for transcript in sorted(root.rglob("*.jsonl")):
         for record in read_jsonl(transcript, stats):
+            message = record.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if record.get("type") == "user" and isinstance(content, str):
+                event = build_typed_event(record, content, names)
+                if event:
+                    yield event
             if record.get("type") != "assistant":
                 continue
-            message = record.get("message")
-            blocks = message.get("content") if isinstance(message, dict) else None
-            for block in blocks or []:
+            for block in content or []:
                 if not isinstance(block, dict) or block.get("type") != "tool_use":
                     continue
                 event = build_claude_event(record, block, names, directories)
@@ -218,7 +231,7 @@ def build_codex_events(record: dict, payload: dict, session_id: str, session_cwd
 
 def iter_codex_events(root: Path, directories, stats: ScanStats):
     if not root.is_dir():
-        stats.missing_roots.append(f"codex rollouts not found: {root}")
+        stats.warnings.append(f"codex rollouts not found: {root}")
         return
     for rollout in sorted(root.rglob("*.jsonl")):
         session_id, session_cwd = rollout.stem, None
@@ -231,46 +244,3 @@ def iter_codex_events(root: Path, directories, stats: ScanStats):
             if payload.get("type") not in CODEX_CALL_TYPES:
                 continue
             yield from build_codex_events(record, payload, session_id, session_cwd, directories)
-
-
-def classify_scope(event: Event, repository: Path) -> str:
-    """usage / maintenance / unknown — never guess when the evidence is missing."""
-    if event.kind == "edit":
-        return "maintenance"
-    if event.kind == "invocation":
-        return "usage"  # an explicit choice counts even inside this repository
-    if not event.workdir:
-        return "unknown"
-    try:
-        inside_repo = Path(event.workdir).expanduser().resolve().is_relative_to(repository)
-    except OSError:
-        return "unknown"
-    # A read inside this repo may be authoring or genuine use; refuse to decide.
-    return "unknown" if inside_repo else "usage"
-
-
-def aggregate(events, repository: Path, cutoff: datetime | None) -> dict:
-    buckets: dict[str, dict] = defaultdict(
-        lambda: {"sessions": defaultdict(set), "harnesses": set(), "last_usage": None,
-                 "last_maintenance": None}
-    )
-    unresolved: dict[str, set] = defaultdict(set)
-    seen_calls: set[tuple] = set()
-    for event in events:
-        fingerprint = (event.harness, event.call_id, event.label, event.kind)
-        if event.call_id and fingerprint in seen_calls:
-            continue  # transcript replay, sidechain copy or forked session
-        seen_calls.add(fingerprint)
-        if cutoff and event.moment and event.moment < cutoff:
-            continue
-        scope = classify_scope(event, repository)
-        if event.skill is None:
-            unresolved[event.label].add(event.session_id)
-            continue
-        bucket = buckets[event.skill]
-        bucket["sessions"][f"{event.kind}:{scope}"].add(event.session_id)
-        bucket["harnesses"].add(event.harness)
-        field_name = "last_maintenance" if scope == "maintenance" else "last_usage"
-        if event.moment and (bucket[field_name] is None or event.moment > bucket[field_name]):
-            bucket[field_name] = event.moment
-    return {"skills": buckets, "unresolved": unresolved}

@@ -32,6 +32,17 @@ def assistant(session, call_id, tool, payload, cwd, sidechain=False):
     }
 
 
+def prompt(session, record_id, text, entrypoint):
+    return {"type": "user", "sessionId": session, "uuid": record_id, "cwd": f"{home}/WakaWaka",
+            "timestamp": "2026-08-08T06:00:00.000Z", "entrypoint": entrypoint,
+            "message": {"role": "user", "content": text}}
+
+
+def slash(name):
+    return (f"<command-message>{name}</command-message>\n<command-name>/{name}</command-name>\n"
+            "<command-args></command-args>")
+
+
 downstream = f"{home}/WakaWaka"
 claude_lines = [
     # explicit invocation, plus a verbatim replay and a sidechain copy of it
@@ -49,6 +60,17 @@ claude_lines = [
     {"type": "user", "sessionId": "S1", "cwd": downstream,
      "timestamp": "2026-08-08T06:00:00.000Z",
      "message": {"role": "user", "content": f"看一下 {skill('engineering/new-feature')} 的 Skill"}},
+    # the user typed /name (plus a replay of the same prompt): recorded as a prompt, not as a tool call
+    prompt("S1", "t1", slash("cooking-flow"), "cli"),
+    prompt("S1", "t1", slash("cooking-flow"), "cli"),
+    # the other tag order, as built-in commands write it
+    prompt("S1", "t2", "<command-name>/mentor-tech</command-name>\n<command-args></command-args>", "cli"),
+    # sent by a program (claude -p), or of unknown origin: nobody can say the user chose it
+    prompt("S1", "t3", slash("skill-health"), "sdk-cli"),
+    prompt("S1", "t4", slash("security-review"), None),
+    # built-in commands look the same but are not skills; quoting a command is not using it
+    prompt("S1", "t5", slash("usage"), "cli"),
+    prompt("S1", "t6", f"我剛剛輸入 {slash('new-feature')}", "cli"),
 ]
 with (claude_root / "s1.jsonl").open("w", encoding="utf-8") as handle:
     for record in claude_lines:
@@ -142,6 +164,16 @@ check("missing workdir is not usage", rows["smart-init"]["read"], 0)
 check("prose mention is not a tool call", rows["new-feature"]["read"], 0)
 check("prose mention is not an invocation", rows["new-feature"]["inv"], 0)
 check("codex prose mention ignored", rows["documentation"]["read"], 0)
+check("typed command counted once", rows["cooking-flow"]["typed"], 1)
+check("typed command is not merged into inv", rows["cooking-flow"]["inv"], 0)
+check("typed command moves last_usage", rows["cooking-flow"]["last_usage"], "2026-08-08")
+check("typed command, other tag order", rows["mentor-tech"]["typed"], 1)
+check("command sent by a program is not typed", rows["skill-health"]["typed"], 0)
+check("command sent by a program stays unknown", rows["skill-health"]["unknown"], 1)
+check("command of unknown origin stays unknown", rows["security-review"]["unknown"], 1)
+check("quoting a command is not typing it", rows["new-feature"]["typed"], 0)
+check("built-in command is not reported as a skill",
+      [key for key in report["unresolved"] if "usage" in key], [])
 check("skills with zero events still listed", rows["mentor-neuro"]["inv"], 0)
 check("every indexed skill is present", len(report["skills"]), len(indexed))
 check("no skill missing from the report",
@@ -160,6 +192,49 @@ if report["skipped_lines"] < 1:
 if report["warnings"]:
     failures.append(f"unexpected warnings: {report['warnings']}")
 
+for failure in failures:
+    print(f"FAIL: {failure}")
+print(f"{'FAILED' if failures else 'PASS'}: {len(failures)} failure(s)")
+sys.exit(1 if failures else 0)
+PY
+
+echo "== compressed Codex logs must not look like zero use =="
+# The scanner cannot read .zst, so the content does not matter. Codex keeps the original mtime.
+touch -t 202608150000 "$CODEX_ROOT/rollout-old.jsonl.zst"
+scan() {
+  python3 "$SCANNER" --repo "$REPO" --claude-root "$WORK/claude/projects" --codex-root "$WORK/codex/sessions" "$@"
+}
+scan --days 0 --json > "$WORK/zst.json"
+scan --days 0 > "$WORK/zst.txt"
+scan --days 30 --json > "$WORK/zst-recent.json"  # the compressed log is older than this window
+
+python3 - "$WORK" <<'PY'
+import json, pathlib, sys
+
+work = pathlib.Path(sys.argv[1])
+load = lambda name: json.loads((work / name).read_text(encoding="utf-8"))
+everything, recent = load("zst.json"), load("zst-recent.json")
+rows = {row["name"]: row for row in everything["skills"]}
+unused = rows["mentor-neuro"]
+line = next(x for x in (work / "zst.txt").read_text(encoding="utf-8").splitlines() if x.startswith("mentor-neuro "))
+failures = []
+
+
+def check(label, actual, expected):
+    if actual != expected:
+        failures.append(f"{label}: expected {expected!r}, got {actual!r}")
+
+
+check("unreadable period is not reported as 0", [unused[k] for k in ("read", "edit", "unknown")], [None] * 3)
+check("Claude-only counts stay real zeros", [unused["inv"], unused["typed"]], [0, 0])
+check("uses that were seen are still counted", rows["code-review"]["read"], 1)
+check("table shows - instead of 0", line.split()[1:6], ["0", "0", "-", "-", "-"])
+check("one warning", len(everything["warnings"]), 1)
+check("warning gives count and date",
+      all(part in "".join(everything["warnings"]) for part in ("1 compressed", "2026-08-1")), True)
+check("table carries the warning too", "WARNING: 1 compressed" in (work / "zst.txt").read_text(encoding="utf-8"), True)
+check("no warning when the window starts later", recent["warnings"], [])
+check("real zeros when the window starts later", {row["read"] for row in recent["skills"]}, {0})
 for failure in failures:
     print(f"FAIL: {failure}")
 print(f"{'FAILED' if failures else 'PASS'}: {len(failures)} failure(s)")

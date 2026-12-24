@@ -219,7 +219,7 @@ fi
 # 只在改到 skill-health 相關檔才跑。（test-token-budget.sh 已於 2026-11-24 依使用者裁決移除；預算本身仍由下方 --strict 把關。）
 # git 執行 hook 時會 export GIT_INDEX_FILE 等變數，測試在臨時 repo 跑 git 會誤用 → 一律清掉。
 
-TEST_MAP='^bin/(skill-usage\.py|lib_skill_usage\.py|test-skill-usage\.sh)$ test-skill-usage.sh
+TEST_MAP='^bin/(skill-usage\.py|lib_skill_(usage|tally)\.py|test-skill-usage\.sh)$ test-skill-usage.sh
 ^bin/(skill[-_]health|test-skill-health) test-skill-health.sh
 ^bin/(test-)?knowledge-grep\.sh$ test-knowledge-grep.sh
 ^(hooks/pre-commit-audit\.sh|bin/test-pre-commit-audit\.sh|bin/sync-correction-rule\.py)$ test-pre-commit-audit.sh
