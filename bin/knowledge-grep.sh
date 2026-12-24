@@ -11,7 +11,7 @@
 # 已知限制：路徑以換行分隔，檔名本身含換行字元時會被拆成兩筆（刻意接受，實務上不會出現）。
 #
 # 環境變數：
-#   OBSIDIAN_VAULT_PATH        vault 根目錄（--source vault / both 用）
+#   OBSIDIAN_VAULT_PATH        vault 根目錄（--source vault / both 用）；沒傳就由 vault-env.sh 讀 .env
 #   KNOWLEDGE_GREP_REPO_ROOT   取代 repo 的 knowledge/ 根目錄（測試用）
 
 set -u
@@ -34,10 +34,15 @@ resolve_roots() {
     echo "$KNOWLEDGE_ROOT"
   fi
   [[ "$source" == knowledge ]] && return 0
-  if [[ -z "$vault" ]]; then
-    [[ "$source" == vault ]] && usage_error "OBSIDIAN_VAULT_PATH 未設定"
-    echo "knowledge-grep: OBSIDIAN_VAULT_PATH 未設定，只搜 knowledge/" >&2
-    return 0
+  # 沒傳就自己讀設定：harness 每次呼叫都是新的 shell，前一段指令設的變數留不到這裡
+  if [[ -z "$vault" && "$source" == vault ]]; then
+    vault=$("$SCRIPT_DIR/vault-env.sh") || exit 2   # 原因與設定步驟由 vault-env.sh 印到 stderr
+  elif [[ -z "$vault" ]]; then
+    vault=$("$SCRIPT_DIR/vault-env.sh" --optional)
+    if [[ -z "$vault" ]]; then
+      echo "knowledge-grep: vault 未設定或讀不到，只搜 knowledge/" >&2
+      return 0
+    fi
   fi
   [[ -d "$vault" ]] || usage_error "找不到 vault 目錄：${vault}"
   echo "$vault"

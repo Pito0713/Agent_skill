@@ -7,6 +7,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TOOL="$SCRIPT_DIR/knowledge-grep.sh"
 SANDBOX=$(mktemp -d)
 trap 'rm -rf "$SANDBOX"' EXIT
+# 工具沒收到變數時會自己讀 .env：預設指向不存在的檔案，真實的 ~/Agent_skill/.env 才不會影響結果
+export AGENT_SKILL_ENV_FILE="$SANDBOX/no-env"
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -69,6 +71,26 @@ run --top 00 docker
 check "--top 00 → exit 2（macOS head 不接受）" "$RC" 2
 run --top 10000 docker
 check "--top 超過 4 位數 → exit 2" "$RC" 2
+
+echo "[沒傳變數：自己讀設定]"
+# harness 每次呼叫都是新的 shell，前一段指令設的 OBSIDIAN_VAULT_PATH 傳不到這裡（2026-12-24）
+VAULT_REAL=$(cd "$VAULT" && pwd)
+ENV_FIXTURE="$SANDBOX/.env"
+printf "OBSIDIAN_VAULT_PATH='%s'\n" "$VAULT" >"$ENV_FIXTURE"
+run_from_env() {   # run_from_env <.env 路徑> <args…>
+  OUT=$(env -u OBSIDIAN_VAULT_PATH KNOWLEDGE_GREP_REPO_ROOT="$KNOWLEDGE" AGENT_SKILL_ENV_FILE="$1" \
+    bash "$TOOL" "${@:2}" 2>"$SANDBOX/err"); RC=$?
+}
+run_from_env "$ENV_FIXTURE" --source vault docker
+check "vault：讀 .env 找到筆記" "$RC:$OUT" "0:$VAULT_REAL/notes/My Note.md"
+run_from_env "$ENV_FIXTURE" docker
+check "both：讀 .env，兩個根目錄都搜" "$RC:$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" "0:3"
+run_from_env "$SANDBOX/no-env" --source vault docker
+check "vault 缺設定 → exit 2 並列出設定步驟" "$RC:$(grep -c '設定步驟' "$SANDBOX/err")" "2:1"
+mkdir -p "$SANDBOX/other-vault"
+OUT=$(KNOWLEDGE_GREP_REPO_ROOT="$KNOWLEDGE" OBSIDIAN_VAULT_PATH="$SANDBOX/other-vault" AGENT_SKILL_ENV_FILE="$ENV_FIXTURE" \
+  bash "$TOOL" --source vault docker 2>/dev/null); RC=$?
+check "呼叫端有傳變數時以傳入的為準" "$RC:$OUT" "1:"
 
 echo "[讀取錯誤]"
 LOCKED="$SANDBOX/locked"

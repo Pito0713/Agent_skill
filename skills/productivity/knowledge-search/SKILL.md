@@ -4,8 +4,8 @@ description: |
   知識檢索，--source 決定搜哪裡：knowledge（repo 規範庫）、vault（Obsidian 筆記）、both（預設）。片段一律標來源路徑，沒命中就明說沒有。 觸發：查知識庫、rag、查一下我們的規範、這個我們有沒有記錄、有沒有相關規範、查我的筆記、Obsidian 有沒有記錄、之前有記過嗎、查歷史筆記
 metadata:
   trigger: 需要先查既有知識（repo knowledge/ 或 Obsidian vault）再回答時觸發
-  version: "1.0"
-  last_updated: "2026-08-25"
+  version: "1.1"
+  last_updated: "2026-12-24"
 ---
 
 # Knowledge Search（知識檢索）
@@ -32,18 +32,12 @@ metadata:
 
 ---
 
-## 前置：只有 `vault` 與 `both` 需要
+## 前置：vault 設定由 script 讀取
 
-```bash
-# vault：必須有，缺設定時 stderr 列出設定步驟，轉述後停止；both：取不到就降級（見下段）
-if [ "$SOURCE" = vault ]; then
-  OBSIDIAN_VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh) || exit 1
-else
-  OBSIDIAN_VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh --optional)
-fi
-```
+`knowledge-grep.sh` 會自己讀 vault 設定，不必先設變數。缺設定時：
 
-**`both` 模式下 vault 不可用不是錯誤**：降級成只搜 `knowledge/`，並在輸出中說明「vault 未設定，本次只涵蓋 repo 知識庫」——**必須說**，否則使用者會以為筆記裡真的沒有。
+- `vault`：exit 2，stderr 列出設定步驟，轉述後停止。
+- `both`：**不是錯誤**，降級成只搜 `knowledge/`，並在輸出中說明「vault 未設定，本次只涵蓋 repo 知識庫」——**必須說**，否則使用者會以為筆記裡真的沒有。
 
 ---
 
@@ -63,16 +57,13 @@ fi
 ## Phase 2：搜尋
 
 ```bash
-KEYWORDS=("關鍵字1" "關鍵字2" "關鍵字3")
-# $SOURCE 來自 Phase 0。vault 路徑要明確傳入：Phase 0 的 source 不會 export 給子程序
-HITS=$(OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" ~/Agent_skill/bin/knowledge-grep.sh \
-  --source "$SOURCE" --top 5 "${KEYWORDS[@]}")
-GREP_EXIT=$?   # 0 有命中 / 1 無命中 / 2 設定或讀取錯誤
-UNIQUE_FILES=()
-while IFS= read -r f; do [ -n "$f" ] && UNIQUE_FILES+=("$f"); done <<< "$HITS"
+# --source 填 Phase 0 判定的值，每個關鍵字各用引號包住
+~/Agent_skill/bin/knowledge-grep.sh --source both --top 5 "關鍵字1" "關鍵字2" "關鍵字3"
 ```
 
-`GREP_EXIT=2` 是設定錯誤，照 stderr 回報，**不得當成「查無記錄」**。關鍵字當字面字串比對、不分大小寫；檔名含空格也安全（舊版內嵌寫法會切斷，2026-11-22 改用 script）。
+輸出是命中檔案的完整路徑，一行一個，命中越多關鍵字排越前面。關鍵字當字面字串比對、不分大小寫。
+
+exit code：0 有命中／1 無命中／2 設定或讀取錯誤——照 stderr 回報，**不得當成「查無記錄」**。
 
 無命中 → 拆分關鍵字再搜一次；仍無命中 → 明確告知「查無記錄」，改用一般知識回答並標注。
 
@@ -81,10 +72,8 @@ while IFS= read -r f; do [ -n "$f" ] && UNIQUE_FILES+=("$f"); done <<< "$HITS"
 ## Phase 3：讀取命中片段
 
 ```bash
-for f in "${UNIQUE_FILES[@]}"; do
-  echo "=== $f ==="
-  grep -i -A 5 -B 2 "${KEYWORDS[0]}" "$f" 2>/dev/null | head -20
-done
+# 每個要讀的檔案跑一次，路徑貼 Phase 2 輸出的那一行
+grep -iF -A 5 -B 2 -e "關鍵字1" -e "關鍵字2" "<命中檔案的完整路徑>" | head -20
 ```
 
 **上限：最多 3 個檔案、每檔最多 2 個片段**，避免 context 爆掉。命中 > 5 筆時只取跨關鍵字命中次數最多的 3 筆。

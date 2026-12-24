@@ -133,31 +133,28 @@ echo "[呼叫端寫法（SKILL.md 契約）]"
 SKILLS_ROOT="$SCRIPT_DIR/../skills"
 grep -qF 'VAULT_PATH=$(~/Agent_skill/bin/vault-env.sh) || exit 1' "$SKILLS_ROOT/productivity/obsidian-save/SKILL.md" \
   && pass "obsidian-save：必須有、缺設定就停" || fail "obsidian-save：必須有、缺設定就停"
-# knowledge-search：不只看字串在不在，直接執行 SKILL.md 的前置＋Phase 2 兩段 bash，串到 knowledge-grep.sh
-KS_SKILL="$SKILLS_ROOT/productivity/knowledge-search/SKILL.md"
-ks_block() {   # 取出含指定字串的那個 ```bash 區塊
-  awk -v key="$1" '/^```bash/{buf=""; on=1; next} /^```/{if(on && index(buf,key)) printf "%s", buf; on=0; next} on{buf=buf $0 "\n"}' "$KS_SKILL"
+# 直接執行 SKILL.md 的指令。harness 每次呼叫都是新的 shell，所以一次只跑一段，也不補任何變數。
+# （2026-12-24 前這裡把 knowledge-search 的兩段接在同一個 shell：測試全綠，實際使用卻搜不到 vault）
+doc_block() {   # doc_block <檔案> <字串>：取出含指定字串的那個 ```bash 區塊
+  awk -v key="$2" '/^```bash/{buf=""; on=1; next} /^```/{if(on && index(buf,key)) printf "%s", buf; on=0; next} on{buf=buf $0 "\n"}' "$1"
 }
-KS_SCRIPT="$SANDBOX/ks.sh"
-{ echo 'set -u'
-  ks_block 'vault-env.sh' | sed "s|~/Agent_skill/bin/|$SCRIPT_DIR/|g"
-  ks_block 'knowledge-grep.sh' | sed "s|~/Agent_skill/bin/|$SCRIPT_DIR/|g; s|^KEYWORDS=.*|KEYWORDS=(needle)|"
-  echo 'echo "EXIT=$GREP_EXIT"; printf "HIT=%s\n" "${UNIQUE_FILES[@]+"${UNIQUE_FILES[@]}"}"'
-} >"$KS_SCRIPT"
+KS_SKILL="$SKILLS_ROOT/productivity/knowledge-search/SKILL.md"
 mkdir -p "$SANDBOX/kn" && echo needle >"$SANDBOX/kn/k.md" && echo needle >"$VAULT/v.md"
-ks_run() {   # ks_run <SOURCE> <.env 內容或 NONE>
+ks_run() {   # ks_run <source> <.env 內容或 NONE>
   rm -f "$ENV_FILE"; [[ "$2" == NONE ]] || printf '%s\n' "$2" >"$ENV_FILE"
+  doc_block "$KS_SKILL" 'knowledge-grep.sh' \
+    | sed -E "s|~/Agent_skill/bin/|$SCRIPT_DIR/|g; s/--source [a-z]+/--source $1/; s/\"關鍵字[0-9]\"/needle/g" >"$SANDBOX/ks.sh"
   OUT=$(env -u OBSIDIAN_VAULT_PATH HOME="$SANDBOX/home" AGENT_SKILL_ENV_FILE="$ENV_FILE" KNOWLEDGE_GREP_REPO_ROOT="$SANDBOX/kn" \
-    SOURCE="$1" bash "$KS_SCRIPT" 2>"$SANDBOX/kserr"); RC=$?
+    bash "$SANDBOX/ks.sh" 2>"$SANDBOX/kserr"); RC=$?
 }
 ks_run vault "OBSIDIAN_VAULT_PATH=$VAULT"
-check "knowledge-search vault：串到 knowledge-grep 找到 vault 筆記" "$RC:$(grep -c "HIT=.*v.md" <<<"$OUT")" "0:1"
+check "knowledge-search vault：串到 knowledge-grep 找到 vault 筆記" "$RC:$(grep -c '/v\.md$' <<<"$OUT")" "0:1"
 ks_run vault NONE
-check "knowledge-search vault：缺設定 → 停下（exit 1）並有設定步驟" "$RC:$(grep -c '設定步驟' "$SANDBOX/kserr")" "1:1"
+check "knowledge-search vault：缺設定 → 停下（exit 2）並有設定步驟" "$RC:$(grep -c '設定步驟' "$SANDBOX/kserr")" "2:1"
 ks_run both NONE
-check "knowledge-search both：缺設定 → 降級只搜 knowledge，不停" "$RC:$(grep -c 'HIT=.*k.md' <<<"$OUT"):$(grep -c 'v.md' <<<"$OUT")" "0:1:0"
+check "knowledge-search both：缺設定 → 降級只搜 knowledge，不停" "$RC:$(grep -c '/k\.md$' <<<"$OUT"):$(grep -c '/v\.md$' <<<"$OUT")" "0:1:0"
 ks_run both "OBSIDIAN_VAULT_PATH=$VAULT"
-check "knowledge-search both：有設定 → 兩邊都搜到" "$(grep -c 'HIT=' <<<"$OUT")" 2
+check "knowledge-search both：有設定 → 兩邊都搜到" "$(grep -c '\.md$' <<<"$OUT")" 2
 for f in learning/_shared/mentor-protocol.md lifestyle/cooking-flow/SKILL.md; do
   grep -qF 'vault-env.sh --optional' "$SKILLS_ROOT/$f" && pass "${f}：選用（靜默降級）" || fail "${f}：選用（靜默降級）"
 done
