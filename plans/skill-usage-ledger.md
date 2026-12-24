@@ -1,6 +1,6 @@
 # 計畫書：讓 skill 用量紀錄可信
 
-> 狀態：執行中（2026-12-24，使用者選定方案 2）
+> 狀態：已完成（2026-12-24，使用者選定方案 2）
 > 分支：`feat/skill-usage-ledger`（疊在 `fix/skill-standalone-commands` 上）
 > 對照基準：commit `388036d`
 
@@ -38,7 +38,8 @@
 1. `bin/lib_skill_usage.py`
    - `iter_claude_events` 多認一種紀錄：`type` 是 `user`、內容以 `<command-` 開頭，而且 `<command-name>` 是索引裡的 skill，事件種類為 `typed`。
    - `entrypoint` 是 `sdk` 開頭或缺少時，歸入 `unknown`。
-   - `aggregate` 改成按證據種類各記一個最後日期。
+   - 解讀證據的 `classify_scope`、`aggregate` 搬到新檔 `bin/lib_skill_tally.py`，避免超過 300 行；
+     `aggregate` 改成按證據種類各記一個最後日期。
 2. `bin/skill-usage.py`
    - 新增 `typed` 欄。
    - 統計期間內有 `.jsonl.zst` 時，`read`、`edit`、`?` 三欄的 0 改成 `-`（JSON 為 `null`），並列出檔案數與日期範圍。
@@ -57,7 +58,8 @@ cd ~/Agent_skill && bash bin/test-skill-usage.sh | tail -1
 1. 新增 `bin/skill_ledger.py`：掃描紀錄，把日期併進紀錄檔。測試放 `bin/test_skill_ledger.py`。
 2. `bin/skill-health.sh` 新增 A13，用 `$REPORT_DIR/skill-last-used.json` 當紀錄檔。
    `bin/skill_health_report.py`、`bin/skill_health_regressions.py`、`bin/skill_health_contracts.json` 各補一行。
-3. `bin/skill-usage.py` 新增 `last-known` 欄，讀紀錄檔裡的日期與證據種類。
+3. `bin/skill-usage.py` 新增 `last-known` 欄，合併紀錄檔與這次掃描的日期並標明證據種類。
+   無法歸類的讀取（`?`）較新時另外列出，不蓋掉確定的使用日期。
 4. `bin/skill-health-review.md` 的 B3 說明 `-` 不可寫成 0。
 5. `hooks/pre-commit-audit.sh` 的 `TEST_MAP` 接上新測試。
 6. 用第 7 節的劇本補登 8 月到 11 月的 Codex 紀錄。
@@ -74,7 +76,7 @@ cd ~/Agent_skill && python3 bin/test_skill_ledger.py 2>&1 | tail -1 && bash bin/
 cd ~/Agent_skill && python3 bin/skill-usage.py --days 0 | grep '^code-review '
 ```
 
-預期：該行含 `2026-11-24 read`。
+預期：該行結尾是 `2026-11-16 read, 2026-11-24 ?`。之後再使用過 `code-review`，日期會更新。
 
 ### 第 3 批：token 估算改用實測比例
 
@@ -113,8 +115,12 @@ ADR-043、README（檔案樹與 v5.15）、`plans/skill-health-check.md` 的 A13
 
 ## 6. 回滾
 
+由新到舊復原：第 4 批文件、第 3 批 `cc556e5`、第 2 批 `2dd0bf8` 與 `644ed00`、第 1 批 `585b5bc`。
+
 ```bash
-cd ~/Agent_skill && git revert --no-edit <第 4 批> <第 3 批> <第 2 批> <第 1 批>
+cd ~/Agent_skill
+DOCS=$(git log --format=%h -1 --grep '^docs(governance): ADR-043')
+git revert --no-edit "$DOCS" cc556e5 2dd0bf8 644ed00 585b5bc
 ```
 
 再刪除 `~/.agent-reports/skill-health/skill-last-used.json`。它是唯一不在 git 裡的產物，刪除後補登過的日期也會消失。
@@ -212,14 +218,36 @@ EOF
 
 1. 執行 `python3 bin/skill-usage.py --days 0`。
 2. 以下條件**全部**成立，才能說「3 個月沒用」：
-   - `last-known` 空白，或日期早於 3 個月前。
+   - `last-known` 空白，或列出的日期全部早於 3 個月前。
    - 輸出底部的 Claude 與 Codex 涵蓋起點都早於 3 個月前。
    - 沒有「never recorded」的警告。
 3. `lifecycle` 有值的不用使用次數判斷，例如 `critical-on-demand` 是低頻但出事代價高。
-4. 證據種類是 `read` 或 `?` 時，只代表檔案被讀過，不能單獨當成停用或保留的理由（ADR-018）。
+4. 證據種類是 `read` 時，只代表檔案被讀過，不能單獨當成停用的理由（ADR-018）。
+5. 確定的使用早於 3 個月、但 `?` 較新的，另列一組「最近只有無法歸類的讀取」。`?` 多半是在本 repo 內維護時讀的，
+   由使用者判斷。
 
-**完成標準**：列出符合條件的 skill 與證據日期交給使用者決定，不自行停用。統計不含 agy，要一併說明。
+**完成標準**：分兩組列出 skill 與證據日期交給使用者決定，不自行停用。一併說明統計不含 agy，也不含 Claude 用 shell 指令讀的 SKILL.md。
 
 ## 10. 實測結果
 
-（第 4 批填入）
+| 指標 | 修改前 | 修改後 |
+|------|--------|--------|
+| 看得到最後使用日的 skill | 18 / 31 份 | 26 / 31 份 |
+| `code-review` 的最後使用日 | 空白，次數全是 0 | 2026-11-16 read, 2026-11-24 ? |
+| 讀不到的 Codex 紀錄 | 不提示 | 警告 329 份，2026-08-04 至 2026-11-24 |
+| 使用者輸入的 `/名稱` | 不計 | 2 次對話（`project-dashboard`） |
+| 開場成本顯示（同為 25,885 bytes） | 7,396 tokens | 11,766 tokens |
+| 體檢 A 層時間（3 次中位數） | 0.9 秒 | 2.7 秒 |
+
+- 不用 repo 的程式、另外寫一次搜尋重算，31 份 skill 的最後日期全部一致。
+- 刻意改壞程式 27 處，第一輪抓到 25 處，補上 2 個案例後全部抓到。
+- 除了 `skill-health` 那次程式執行，既有的次數與日期都沒有改變。
+
+與計畫不同的地方：
+
+- 改動的檔案比方案估的 5 個多。最後使用日做成體檢的正式檢查項目，失敗才會出現在報告裡，因此報告、契約與測試都要跟著改。
+- `code-review` 在 2026-11-24 那次是在本 repo 內讀的，無法歸類。在其他專案最後一次是 2026-11-16。
+- Claude 的紀錄從 2026-11-25 起才確定沒有缺口，所以最早要到 2027-02-25 才能判斷「3 個月沒用」。
+
+目前沒有任何紀錄的 5 份：`coding-workflow-ref`、`deploy-prep`、`mentor-neuro`、`tw-market-rotation`、
+`unknown-matrix-navigation`。

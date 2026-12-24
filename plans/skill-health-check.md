@@ -64,6 +64,7 @@ V2 的格式、回歸測試、歷史裁決與分階段驗收見 [skill-health-v2
 | A10 | repo 狀態：未 commit 變更、與 origin 的 ahead／behind | `git status -sb`（不 fetch，只讀本地追蹤資訊） | 只陳述，不判定 |
 | A11 | 觸發詞正反例、歧義分流與重複詞 | `bin/skill_health_contracts.py` | 不符即 ⚠️ |
 | A12 | 依賴、技能指令與自動化腳本呼叫點 | `bin/skill_health_contracts.py` | 不符即 ⚠️ |
+| A13 | 更新每份 skill 的最後使用日（`skill-last-used.json`，放報告目錄） | `bin/skill_ledger.py` | 有 Codex 紀錄沒計入即 ⚠️，紀錄檔損壞即 💥 |
 
 A10 刻意不 `git fetch`：fetch 會寫 `.git/`，違反「只讀」；要知道最新 origin 狀態由使用者自己 pull。
 
@@ -219,7 +220,7 @@ B 層自 2026-12-23 起只有手動入口（ADR-040），排程不再執行。
 | 變數 | 預設 | 用途 |
 |------|------|------|
 | `SKILL_HEALTH_REPO` | 本腳本所在 repo | 要檢查的 repo 根 |
-| `SKILL_HEALTH_HOME` | `$HOME` | A3 symlink 與 A7 下游掃描用的 HOME |
+| `SKILL_HEALTH_HOME` | `$HOME` | A3 symlink、A7 下游掃描與 A13 對話紀錄用的 HOME |
 | `SKILL_HEALTH_REPORT_DIR` | `$HOME/.agent-reports/skill-health` | 報告目錄 |
 | `SKILL_HEALTH_DATE` | 今天 | 報告日期 `YYYY-MM-DD`（測試用） |
 | `SKILL_HEALTH_SKIP_DOWNSTREAM` | 未設 | 設為 `1` 略過 A7 |

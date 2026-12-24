@@ -52,7 +52,9 @@ preflight，全數通過才進 install，任一失敗即零寫入中止（ADR-01
 │   ├── idle-session-guard.py          # hook：對話閒置滿 24 小時提醒重開（只提醒不攔截）
 │   ├── skill-health.sh                # 體檢：A 層（排程、零 token）；--with-review 加 B 層（手動，/skill-health）
 │   ├── skill-usage.py                 # Skill 使用統計掃描器（唯讀，ADR-018）
-│   ├── lib_skill_usage.py             # skill-usage.py 的 transcript 抽取與彙總核心
+│   ├── lib_skill_usage.py             # 上一項的 transcript 抽取
+│   ├── lib_skill_tally.py             # 判斷每筆紀錄能證明什麼，並彙總
+│   ├── skill_ledger.py                # 記下每份 skill 的最後使用日（體檢 A13 執行，存 repo 外，ADR-043）
 │   ├── token-budget.sh                # 制度層 token 成本量測入口（計劃書目標 A）
 │   ├── token_budget_spec.py           # 量測規格唯一實作（§1.1）
 │   ├── token_budget_report.py         # 三類成本報表 / baseline / delta 比對
@@ -486,3 +488,4 @@ rules      agents  ⏭      codex 交叉驗證
 | v5.12 | 2026-12-22 | 收到糾正後預設修正根因並接入回歸檢查（ADR-038、039）。新增三個全域入口的同步工具，pre-commit 比對暫存區。下游缺少同步腳本時只略過該項檢查。 |
 | v5.13 | 2026-12-23 | 依實際用量瘦身（ADR-040）。下游掃描改查實際載入內容與 hook，修掉 Shopee 開場多載的 77 KB。B 層模型體檢移出排程，改由 `/skill-health` 手動執行。`agents/` 併入使用它的 skill，OWASP 編號更正為 2025 版。刪除 `governance/backups/` 與 `deprecated/`，codemap 凍結到 2027 年 1 月底再決定去留。新增閒置 24 小時提醒。codex 委派搜尋改用即時結果（原本查的是快取索引）。先查再答的提醒納入腳本與估算裡的外部數字，並擴及 Codex 與 agy；Claude Code 另加回答後檢查（ADR-041）。 |
 | v5.14 | 2026-12-24 | 修好 skill 文件裡照抄會失敗的指令（ADR-042）。每次呼叫 shell 都是新的程序，文件卻依賴前一段設的變數或目錄，共 49 處。照抄執行時，`knowledge-search` 搜不到 vault 筆記，4 份 mentor 列不出既有筆記。`validate-skill-index.py` 新增檢查，pre-commit 會擋下同類寫法。 |
+| v5.15 | 2026-12-24 | 讓 skill 用量紀錄可信（ADR-043）。統計工具會指出讀不到的 Codex 壓縮紀錄，不再顯示成沒用過；使用者輸入的 `/名稱` 另外計算。體檢新增 A13，記下每份 skill 的最後使用日，看得到日期的由 18 份變 26 份。token 估算改用實測的 2.2 bytes/token。 |
