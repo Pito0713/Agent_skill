@@ -1334,6 +1334,8 @@ Codex 紀錄閒置約 7 天就壓縮成 `.zst`，統計工具讀不了也不提�
 - `governance/model-orchestration.md` §5 只寫家族名與別名。Claude 的別名自動指向現行版本，Codex 與 agy 從當下的清單選該家族版本最新的一個。
 - `bin/skill_snippet_checks.py` 新增檢查：skill、入口檔與 `governance/` 不能寫模型版本號。教訓、給未來 session 的信、README 版本紀錄與 ADR 記的是當時的事實，不查。
 - 失敗時先分辨該換模型、提高 effort，還是補 context（§6）。
+- 主對話的預設由使用者裁決：Claude Code 的 Opus 由 `xhigh` 改為[官方預設](https://code.claude.com/docs/en/model-config)的 `medium`；Codex 維持 Astra `high`。
+  官方建議 Codex 的[日常工作用 Sol](https://learn.chatgpt.com/docs/models)，使用者看過後仍選 Astra，沒有新的依據就不再提議降級。兩個設定都在使用者層級，不在本 repo。
 - 級別重新對應：
 
 | 工作 | 原本 | 現在 | 官方依據 |
