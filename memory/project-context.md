@@ -1319,3 +1319,47 @@ Codex 紀錄閒置約 7 天就壓縮成 `.zst`，統計工具讀不了也不提�
 
 **教訓**：總分會蓋掉單一 skill 的退步。`unknown-matrix-navigation` 的第一版短說明總分通過，但它自己的題目由 12/16 掉到 8/16，
 加測才發現，因此改寫成現在這版。改說明要逐份看，做法見 `plans/skill-triggers-first.md` 第 9 節。
+
+## ADR-048：規則只寫模型家族名，級別依官方建議重新對應（2026-12-25）
+
+**背景**：規則檔寫過三批帶版本號的模型名，前兩批都已失效。
+- 2026-06-08，9 份 agent 定義檔：Sonnet 4 與 Opus 4，[一週後就停用](https://platform.claude.com/docs/en/about-claude/model-deprecations)。
+- 2026-07-07，4 份規則檔：3 個 Codex 型號已退役，5 個 agy 名稱在本機的 `agy models` 都找不到。
+- 2026-12-17 只更新了 Codex 那一欄，Claude 與 agy 沒有跟著核對。
+
+另外有三處事實寫錯：Claude Code 其實可以逐次指定 subagent 的 effort；Codex 內建搜尋用的 `explorer`；
+給超長 context 用的那份 Codex 設定檔並不存在。
+
+**決策**（使用者：「把模型都修正 配上官方建議」）：
+- `governance/model-orchestration.md` §5 只寫家族名與別名。Claude 的別名自動指向現行版本，Codex 與 agy 從當下的清單選該家族版本最新的一個。
+- `bin/skill_snippet_checks.py` 新增檢查：skill、入口檔與 `governance/` 不能寫模型版本號。教訓、給未來 session 的信、README 版本紀錄與 ADR 記的是當時的事實，不查。
+- 失敗時先分辨該換模型、提高 effort，還是補 context（§6）。
+- 級別重新對應：
+
+| 工作 | 原本 | 現在 | 官方依據 |
+|------|------|------|---------|
+| 收集檔案清單、找位置 | 沿用主對話的模型 | `haiku` | [Best practices](https://code.claude.com/docs/en/best-practices)、[Costs](https://code.claude.com/docs/en/costs) |
+| 原因已知的 bug、單檔小修 | `haiku` | `sonnet` | [選模指南](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model) |
+| 範圍與驗收條件明確的實作 | `sonnet` | 不變 | 同上 |
+| 獨立審查 | `sonnet` | `opus` | 下方的找缺陷實測 |
+| `fable` | 制度設計、多方衝突裁決 | `opus` 開到高 effort 仍做不到的工作 | 選模指南 |
+
+**依據**：
+- 官方的找缺陷實測（[Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)，前一代模型、各自的預設 effort）：
+  單獨執行的 F1 與費用是 Haiku 0.577（25 美元）、Sonnet 0.760（103）、Opus 0.827（200）；Opus 帶 Sonnet subagent 是 0.831（139）。
+  所以範圍明確的工作派給 `sonnet`，單獨一個 reviewer 用 `opus`。
+- 官方文件的 reviewer 範例並不一致：[Subagents](https://code.claude.com/docs/en/sub-agents) 說明檔案格式的那個用 `sonnet`，Example subagents 那個用 `inherit`。這裡以上面的實測決定。
+- 選模測試：16 題虛構工作，標準答案在執行前依官方文件寫死，讓模型分別照舊版與新版規則作答。
+  Haiku 5.5 答對 64/80 → 80/80，Sonnet 5.6 答對 39/48 → 48/48，沒有一題變差。
+  這證明便宜模型照新規則會選到官方建議的級別，沒有證明工作成果變好。
+- 新檢查套到三個歷史版本，各抓到 22、22、19 處，新版 0 處。
+- 當天的現行版本：Claude 是 Opus 5.6、Sonnet 5.6、Haiku 5.5、Fable 5.2；Codex 是 GPT-6.3 Astra、GPT-6.2 Sol、GPT-6 Luna；本機 agy 是 Gemini Helium 與 Hydrogen。
+- 每百萬 token 牌價（輸入／輸出，美元，[來源](https://platform.claude.com/docs/en/models/overview)）：Fable 8／40、Opus 4／20、Sonnet 2／10、Haiku 0.10／0.50 起。
+
+**成本**：以 2026-11-23 至 12-25 的 40 次委派來看不會變貴。實作本來就用 `sonnet`；5 次冷啟動審查都沒指定模型，查得到執行紀錄的都是沿用主對話的 Opus。
+
+**限制**：
+- 只查版本號。整個家族退役時抓不到，要靠 `governance/maintenance-protocol.md` §5 的核對。
+- commit 時只有碰到 `skills/` 才會跑 validator。只改入口檔或 `governance/` 時，由每週二、五的體檢回報。
+
+**回滾**：依序 `git revert` 檢查那個 commit、模型表那個 commit。只還原模型表的話，檢查會把舊的版本號報成錯誤。
