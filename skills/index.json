@@ -57,8 +57,7 @@
       "name": "unknown-matrix-navigation",
       "path": "skills/unknown-matrix-navigation/SKILL.md",
       "triggers": "盲點掃描、blindspot、我不熟這個模組、不知道從哪下手、需求很模糊但不知道怎麼問、給我幾個極端的設計方向、考考我這次改動、對抗自審",
-      "description": "未知矩陣判斷程序：先判斷「未知的答案在誰手上」（疆域自查／使用者腦中用訪談或極端原型抽取／誰都沒有用盲點掃描浮現），執行中地圖與疆域矛盾時重新分類；AI 產出前做對抗自審（自問自答→疆域仲裁→異質對抗三級去相關）；大改動後產報告+測驗保持人類在迴圈中。掛在 coding-workflow-core Phase 1/3 之上。",
-      "description_waiver": "2026-08-07 wits 核准：計劃書 v1 即點名的合理例外，description 承載三種未知類型的分流判準（計劃書 §4 目標 C）"
+      "description": "動工前找出未知：依答案在誰手上，用自查、訪談或原型、盲點掃描。"
     },
     {
       "name": "code-review",
@@ -136,7 +135,7 @@
       "name": "tw-market-rotation",
       "path": "skills/investing/tw-market-rotation/SKILL.md",
       "triggers": "大盤量能、量能夠不夠、類股輪動、資金輪動、板塊輪替、哪個類股在走強、資金流向哪裡、市場寬度",
-      "description": "台股大盤量能狀態（充足／普通／不足）+ 類股 RRG 近似象限與成交比重變化，寫入契約表供 tw-stock-tracker 記錄背景欄位（不影響評分）。與 tw-stock-tracker 的界線是大盤／類股層 vs 個股層。"
+      "description": "台股大盤量能與類股輪動（近似 RRG、成交比重），不做個股評分。"
     },
     {
       "name": "cooking-flow",
@@ -172,7 +171,7 @@
       "name": "knowledge-search",
       "path": "skills/productivity/knowledge-search/SKILL.md",
       "triggers": "查知識庫、rag、查一下我們的規範、這個我們有沒有記錄、有沒有相關規範、查我的筆記、Obsidian 有沒有記錄、之前有記過嗎、查歷史筆記",
-      "description": "知識檢索，--source 決定搜哪裡：knowledge（repo 規範庫）、vault（Obsidian 筆記）、both（預設）。片段一律標來源路徑，沒命中就明說沒有。"
+      "description": "查 repo 規範庫或 Obsidian 筆記，預設兩者都查。"
     },
     {
       "name": "obsidian-save",
