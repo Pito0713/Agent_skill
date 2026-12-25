@@ -311,13 +311,13 @@ rules      agents  ⏭      codex 交叉驗證
 
 | Orchestrator | 觸發詞 | 協調資源 |
 |------|------|------|
-| `new-feature.md` | 「新增功能」、「實作 X」 | 自帶 references（API 設計、實作要點）、testing-strategy、documentation、codex |
-| `code-review.md` | 「code review」、「PR review」 | security-review 的 backend / frontend 清單、testing、git、codex（Phase 1.5 過度設計掃描已內聯）|
-| `debug-flow.md` | 「bug」、「為什麼錯」、「找不到原因」 | debug、codex 模式B/C（Phase 2 具體舉例已內聯）|
-| `deploy-prep.md` | 「要上線了」、「deploy 前」 | code-review、security-review 清單、testing-strategy 的 E2E 段、version-log、codex |
-| `security-review.md` | 「安全審查」、「OWASP」、「XSS」、「前端安全」 | 自帶三份清單：backend、frontend、owasp（Top 10:2025） |
-| `ui-design-flow.md` | 「規劃 UI」、「設計這個頁面」、「資訊架構」、「wireframe」、「視覺風格」 | 自身三模式 A/B/C + references/design-patterns.md、new-feature 的 references、codex |
-| `onboarding.md` | 「接手專案」、「幫我了解這個 repo」 | codex 模式B、ui-design-flow 模式 A、handoff |
+| `new-feature` | 「新增功能」、「實作 X」 | 自帶 references（API 設計、實作要點）、testing-strategy、documentation、codex |
+| `code-review` | 「code review」、「PR review」 | security-review 的 backend / frontend 清單、testing、git、codex（Phase 1.5 過度設計掃描已內聯）|
+| `debug-flow` | 「bug」、「為什麼錯」、「找不到原因」 | debug、codex 模式B/C（Phase 2 具體舉例已內聯）|
+| `deploy-prep` | 「要上線了」、「deploy 前」 | code-review、security-review 清單、testing-strategy 的 E2E 段、version-log、codex |
+| `security-review` | 「安全審查」、「OWASP」、「XSS」、「前端安全」 | 自帶三份清單：backend、frontend、owasp（Top 10:2025） |
+| `ui-design-flow` | 「規劃 UI」、「設計這個頁面」、「資訊架構」、「wireframe」、「視覺風格」 | 自身三模式 A/B/C + references/design-patterns.md、new-feature 的 references、codex |
+| `onboarding` | 「接手專案」、「幫我了解這個 repo」 | codex 模式B、ui-design-flow 模式 A、handoff |
 
 ---
 

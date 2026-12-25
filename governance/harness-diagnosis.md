@@ -21,7 +21,7 @@
 2. `gemini-assist.md` 從常駐降為按需（觸發詞在 llms.txt：「幫我搜尋」「掃一下整個專案」「交叉驗證」）。
 3. 單一事實來源原則：
    - skill 路由 → 只維護 `skills/llms.txt`
-   - rules 自動偵測 → 只維護 `coding-workflow-core.md` Phase 0
+   - rules 自動偵測 → 只維護 `coding-workflow-core` Phase 0
    - CLAUDE.md 永遠只放指標，不放內容
 4. 同步負擔固定規則：新增 skill 更新 `skills/index.json` 與 `skills/llms.txt`，
    跑 validator；禁止往 harness 入口檔加列（見 maintenance-protocol）。

@@ -107,7 +107,7 @@
 
 ## T5. 審查（對抗式 review）
 
-**首選**：與 executor **不同模型家族**的 reviewer（盲點不重疊，見 model-orchestration §8）——Claude 寫的 code 用 codex 模式 C（照 `cli-delegate.md` 指令模板）；codex / agy 寫的可用 Claude subagent 審。
+**首選**：與 executor **不同模型家族**的 reviewer（盲點不重疊，見 model-orchestration §8）——Claude 寫的 code 用 codex 模式 C（照 `cli-delegate` 指令模板）；codex / agy 寫的可用 Claude subagent 審。
 **異質來源不可用時**：本 harness 冷啟動 subagent（Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"`），不給任何主對話的分析脈絡：
 
 ```
@@ -122,7 +122,7 @@
 <貼入 diff 或檔案內容>
 ```
 
-**收到審查結果後**：主對話逐條查證（CONFIRMED / REJECTED / ESCALATE），流程照 `tech-lead-mode.md` Phase 4。**禁止**把 reviewer 輸出直接轉給 executor 修。
+**收到審查結果後**：主對話逐條查證（CONFIRMED / REJECTED / ESCALATE），流程照 `tech-lead-mode` Phase 4。**禁止**把 reviewer 輸出直接轉給 executor 修。
 
 ---
 

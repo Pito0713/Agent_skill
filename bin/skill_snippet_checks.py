@@ -1,4 +1,4 @@
-"""skill 文件裡的 shell 指令必須能單獨照抄執行（ADR-042），引用的 skill 檔案必須存在（ADR-044）。
+"""skill 文件裡的 shell 指令必須能單獨照抄執行（ADR-042），引用的 skill 檔案必須存在（ADR-044，也檢查 README 與 governance/）。
 
 harness 每次呼叫 shell 都是新的程序：前一段設的變數不會留下，工作目錄會回到使用者的專案。
 由 validate-skill-index.py 呼叫，所以 pre-commit 與 skill-health 都會跑到。
@@ -55,6 +55,8 @@ SPLIT_FILE_LIST = re.compile(
 )
 # 前面帶路徑的是使用者專案裡的檔案，不算
 MARKDOWN_FILE = re.compile(r"(?<![\w./-])([a-z][\w-]*)\.md\b")
+# 版本紀錄寫的是當時的檔案，不改
+VERSION_ROW = re.compile(r"\|\s*v\d")
 
 Finding = tuple[int, str]  # （在指令中的位置, 說明）
 
@@ -220,12 +222,20 @@ def document_errors(document: Path, repository: Path) -> list[str]:
 def missing_skill_files(document: Path, repository: Path, skills: set[str]) -> Iterator[str]:
     """skill 是資料夾，內文在 <名稱>/SKILL.md；寫成 <名稱>.md 會讓人去找不存在的檔案。"""
     for number, line in enumerate(document.read_text(encoding="utf-8").split("\n"), 1):
+        if VERSION_ROW.match(line):
+            continue
         for name in dict.fromkeys(MARKDOWN_FILE.findall(line)):  # 同一行的同一個名稱只報一次
             if name in skills and not (document.parent / f"{name}.md").exists():
                 yield (
                     f"{document.relative_to(repository).as_posix()}:{number}: "
                     f"沒有 {name}.md 這個檔案（引用 skill 只寫名稱 `{name}`；使用者專案裡的檔案要寫出路徑）"
                 )
+
+
+def _guides(repository: Path) -> list[Path]:
+    """skill 以外會引用 skill 的說明文件。教訓只增不改，會引用當時的寫法，所以不查。"""
+    guides = [repository / "README.md", *sorted((repository / "governance").glob("*.md"))]
+    return [guide for guide in guides if guide.is_file() and guide.name != "lessons.md"]
 
 
 def snippet_errors(repository: Path) -> list[str]:
@@ -237,5 +247,6 @@ def snippet_errors(repository: Path) -> list[str]:
     errors: list[str] = []
     for document in documents:
         errors.extend(document_errors(document, repository))
+    for document in documents + _guides(repository):
         errors.extend(missing_skill_files(document, repository, skills))
     return errors

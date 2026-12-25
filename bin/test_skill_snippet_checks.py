@@ -140,6 +140,18 @@ class SnippetCheckTests(unittest.TestCase):
         (self.package / "references/demo.md").touch()
         self.assertEqual(self.found("見同資料夾的 demo.md", "references/usage.md"), [])
 
+    def test_guides_outside_skills(self) -> None:
+        (self.package / "SKILL.md").touch()
+        (self.repository / "governance").mkdir()
+        # model-orchestration.md 舊版 16 行、README.md 舊版 316 行
+        (self.repository / "governance/guide.md").write_text("| 網路搜尋 | codex 模式 A（`demo.md`） |", encoding="utf-8")
+        (self.repository / "README.md").write_text(
+            "| `demo.md` | 「bug」 |\n| v3.2 | 2026-06-25 | demo.md 升常駐 |\n```bash\necho \"$A\"\n```", encoding="utf-8")
+        # 教訓只增不改，會引用當時的寫法；版本紀錄描述的是當時的檔案；指令檢查只管 skill
+        (self.repository / "governance/lessons.md").write_text("把 skill 寫成 demo.md", encoding="utf-8")
+        errors = [error.split(" 沒有 ")[0] for error in checks.snippet_errors(self.repository)]
+        self.assertEqual(errors, ["README.md:1:", "governance/guide.md:1:"])
+
     def test_references_and_unclosed_block(self) -> None:
         errors = self.found('說明\n\n```sh\npython3 scale.py "$A"', "references/usage.md")
         self.assertEqual([error.split(" ")[0] for error in errors], ["4:", "4:"])

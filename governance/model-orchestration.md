@@ -13,7 +13,7 @@
 |------|------|------|
 | 掃整個 repo / 找檔案 / 找符號定義 | 唯讀搜尋型 subagent（§2 查對應參數） | 讀取量大，塞爆主對話 context |
 | 大範圍研究 / 理解（跨多個模組、大量檔案） | 全工具 subagent | 同上 |
-| 網路搜尋 | codex 模式 A（`cli-delegate.md`）或本 harness 的搜尋 subagent | 異質模型 + 不佔主對話 |
+| 網路搜尋 | codex 模式 A（`cli-delegate`）或本 harness 的搜尋 subagent | 異質模型 + 不佔主對話 |
 | 大量批次改檔（可劃分獨立寫入範圍）| 全工具 subagent + 隔離（§2） | 隔離、可整批驗收 |
 | 長 log / 大檔分析 | codex 模式 B 或全工具 subagent | 讀取量大 |
 | 對抗式審查 | codex 模式 C，不可用時冷啟動 subagent | 異質性、獨立性 |
@@ -141,5 +141,5 @@ Codex 依 2026-12-17 [Models](https://learn.chatgpt.com/docs/models) 與 [Subage
 ## 9. 誠實標註
 
 - 拆解、驗證、多樣本評審補得了執行品質；**品味與模糊題補不了**（產品方向、命名美感、寫作風格）→ 升級模型、外部第二意見、或明說做不到，見 `judgment-rubrics.md`。
-- 外部 CLI 的 review 幻覺率不低（agy 與 codex 皆然，見 cli-delegate.md），發現一律逐條查證後才採信，查證流程見 `tech-lead-mode.md` Phase 4。
+- 外部 CLI 的 review 幻覺率不低（agy 與 codex 皆然，見 cli-delegate），發現一律逐條查證後才採信，查證流程見 `tech-lead-mode` Phase 4。
 - **未確認事項**（2026-07-07，查不到就標，不編造）：agy 的 `TypeName` / `Workspace` 參數名（來自 agy session 回報，本端無法驗證）；agy 付費 credit 換算比例；Claude「被導向 Opus 4.8 的請求是否消耗原方案額度」→ 到對應平台 usage 頁實測後回填本檔。
