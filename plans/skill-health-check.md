@@ -74,9 +74,9 @@ A10 刻意不 `git fetch`：fetch 會寫 `.git/`，違反「只讀」；要知�
 |---|------|------|
 | B1 | 不同 skill 的觸發詞重疊、可能誤觸發 | `skills/llms.txt` |
 | B2 | 上次報告之後 `governance/lessons.md` 新增的教訓，有沒有寫回對應的 skill | lessons.md 的 git diff（以上份報告記錄的 commit 為起點）+ 相關 SKILL.md |
-| B3 | skill 使用觀測：近 4 週零調用的 skill | `bin/skill-usage.py` 輸出 |
 
-B3 **只陳述觀測值，不給「建議退場」之類的結論**。理由：`plans/skill-usage-and-self-correction.md`
+B3（近 4 週的 skill 使用觀測）不經模型：`bin/skill-usage.py --days 28` 的輸出原樣放進報告（ADR-046）。
+它**只陳述觀測值，不給「建議退場」之類的結論**。理由：`plans/skill-usage-and-self-correction.md`
 已規定退場分層要累積 ≥8 個活躍週才啟用，Phase 2 也已由使用者裁決不做（2026-10-02）。本計劃不得繞過該裁決。
 
 B 層模型的工具權限限定 `Read`、`Grep`、`Glob`，**不給 `Edit`、`Write`、`Bash`**。
@@ -203,8 +203,8 @@ B 層自 2026-12-23 起只有手動入口（ADR-040），排程不再執行。
 
 - 唯讀：不改 repo、不 fetch；唯一的寫入是報告目錄。發現問題仍 exit 0，只出報告。
 - 完成時發 macOS 通知（標題「Skill 體檢」，內容為摘要行與報告路徑）。
-- B 層模型只有 `Read`、`Grep`、`Glob`；`git diff` 與 `skill-usage.py --days 28` 由外層先算好放進 prompt。
-  prompt 在 `bin/skill-health-review.md`。
+- B 層模型只有 `Read`、`Grep`、`Glob`；`git diff` 由外層先算好放進 prompt。prompt 在 `bin/skill-health-review.md`。
+- 用量統計（B3）由程式直接寫進報告，模型審查失敗時也會有。
 - B 層失敗（`claude` 不在 PATH、非 0 exit、逾時、輸出為空）→ 報告標 `💥 檢查失敗` 與原因，摘要行 B 層欄位也會反映；A 層照常出報告。
 
 ### 看報告
@@ -229,7 +229,7 @@ B 層自 2026-12-23 起只有手動入口（ADR-040），排程不再執行。
 | `SKILL_HEALTH_KEEP` | `26` | 保留份數 |
 | `SKILL_HEALTH_CLAUDE_CMD` | `claude` | B 層用的 claude 指令 |
 | `SKILL_HEALTH_REVIEW_TIMEOUT` | `600` | B 層逾時秒數 |
-| `SKILL_HEALTH_CONTEXT_TIMEOUT` | `60` | B 層 prompt 建構（git diff、skill-usage）逾時秒數 |
+| `SKILL_HEALTH_CONTEXT_TIMEOUT` | `60` | B 層的 git diff 與 skill-usage 逾時秒數 |
 | `SKILL_HEALTH_USAGE_CMD` | 未設（用 `bin/skill-usage.py`） | 取代 skill-usage 指令，以 `--days 28` 呼叫（測試用） |
 | `SKILL_HEALTH_LAUNCH_AGENTS_DIR` | `~/Library/LaunchAgents` | 安裝腳本的 plist 目錄（測試用） |
 | `SKILL_HEALTH_LAUNCHCTL` | `launchctl` | 安裝腳本的 launchctl 指令（測試用） |

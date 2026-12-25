@@ -2,8 +2,8 @@
 import re
 from pathlib import Path
 
-FOOTER = re.compile(r"B 層審查完成（B1：(\d+) 條、B2：(\d+) 條、B3：(\d+) 條觀測）")
-HEADER = re.compile(r"## (B[123])(?:\s+.*)?")
+FOOTER = re.compile(r"B 層審查完成（B1：(\d+) 條、B2：(\d+) 條）")
+HEADER = re.compile(r"## (B[12])(?:\s+.*)?")
 SOURCE = re.compile(
     r"(?<![\w./-])(?:[\w-][\w.-]*/)*[\w-][\w.-]*\.(?:md|txt|json|sh|py|js|ts|tsx|yml|yaml)"
     r":[1-9]\d*(?![a-zA-Z0-9_])"
@@ -55,12 +55,6 @@ def parse_item(section: str, block: list[str]) -> dict:
 def parse_section(section: str, lines: list[str], expected: int) -> list[dict]:
     if not lines:
         raise ValueError(f"{section} 無內容")
-    if section == "B3":
-        if expected == 0 and lines != ["無觀測資料"]:
-            raise ValueError("B3 缺少無觀測資料標記")
-        if sum(s.startswith("- ") for s in lines) != expected:
-            raise ValueError("B3 觀測筆數不符")
-        return []
     if not expected and (lines[0] != "無發現" or any(
         not s.startswith(("已裁決略過：", "已寫回：", "跨專案，未驗證："))
         for s in lines[1:]
@@ -90,8 +84,8 @@ def validate_review(text: str) -> list[dict]:
         elif not sections or line.startswith(("## B", "B 層審查完成")):
             raise ValueError("章節格式錯誤")
         else:
-            sections[key].append(line if key == "B3" else line.strip())
-    if list(sections) != ["B1", "B2", "B3"]:
+            sections[key].append(line.strip())
+    if list(sections) != ["B1", "B2"]:
         raise ValueError("審查章節缺失或順序錯誤")
     items = []
     for section, count in zip(sections, footer.groups()):

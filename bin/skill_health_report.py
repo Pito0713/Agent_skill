@@ -36,6 +36,7 @@ WEEKDAYS = "一二三四五六日"
 STREAK_ALERT_THRESHOLD = 3
 MAX_DETAIL_LINES = 40
 B_LAYER_SUMMARY = "略過（未啟用 --with-review）"
+USAGE_NOTE = "> `bin/skill-usage.py --days 28` 的原始輸出，不經模型。只供觀測，不足以判斷要不要刪除。"
 # 有執行 B 層時由 B 層章節取代；沒執行則保留
 B_LAYER_MARKER = "<!-- B-LAYER-INSERTION-POINT -->"
 
@@ -107,8 +108,9 @@ def load_review(results_dir: str) -> dict:
     reason = read_text(os.path.join(results_dir, "B.err")).strip()
     if status != "ok":
         status, reason = "crash", reason or "B 層未記錄失敗原因"
-    # 模型輸出可能含 HTML 註解開頭，避免干擾報告末尾的機器可讀註解
-    output = read_text(os.path.join(results_dir, "B.out")).strip().replace("<!--", "&lt;!--")
+    # 可能含 HTML 註解開頭，避免干擾報告末尾的機器可讀註解
+    output, observed = (read_text(os.path.join(results_dir, name)).strip().replace("<!--", "&lt;!--")
+                        for name in ("B.out", "usage.out"))
     items, usage = [], {}
     if status == "ok":
         try:
@@ -116,7 +118,7 @@ def load_review(results_dir: str) -> dict:
             items = validate_review(output)
         except (ValueError, RecursionError) as error:
             status, reason = "crash", str(error)
-    return {"status": status, "output": output, "reason": reason, "items": items, "usage": usage}
+    return {"status": status, "output": output, "reason": reason, "items": items, "usage": usage, "observed": observed}
 
 
 def review_findings(review: dict) -> dict[str, list[str]]:
@@ -137,12 +139,13 @@ def review_summary(review: dict) -> str:
 
 
 def render_review_section(review: dict) -> list:
+    observed = ["", "## B3 skill 使用觀測", USAGE_NOTE, "```", review["observed"], "```"]
     if review["status"] == "ok":
         return ["## B 層模型審查", "> 以下是模型給的線索，不是結論；每條附證據與信心，請自行核對。", "",
-                review["output"]]
+                review["output"]] + observed
     lines = ["## B 層模型審查", "- 💥 檢查失敗 B：" + review["reason"].splitlines()[0]]
     extra = review["reason"].splitlines()[1:]
-    return lines + (["```"] + extra + ["```"] if extra else [])
+    return lines + (["```"] + extra + ["```"] if extra else []) + observed
 
 
 def build_summary_line(commit: str, counts: dict, review_text: str) -> str:

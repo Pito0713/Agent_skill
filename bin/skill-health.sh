@@ -21,7 +21,7 @@
 #   SKILL_HEALTH_KEEP            保留份數（預設 26）
 #   SKILL_HEALTH_CLAUDE_CMD      B 層用的 claude 指令（預設 claude）
 #   SKILL_HEALTH_REVIEW_TIMEOUT  B 層逾時秒數（預設 600）
-#   SKILL_HEALTH_CONTEXT_TIMEOUT B 層 prompt 建構（git diff、skill-usage）逾時秒數（預設 60）
+#   SKILL_HEALTH_CONTEXT_TIMEOUT B 層的 git diff 與 skill-usage 逾時秒數（預設 60）
 #   SKILL_HEALTH_USAGE_CMD       取代 bin/skill-usage.py 的指令（以 --days 28 呼叫；測試用）
 #
 # 檢查函式慣例（在 set -e 子 shell 內跑）：stdout 首行 = 摘要、其餘 = 明細；
@@ -265,7 +265,7 @@ main() {
 
   commit=$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)
   run_all_checks
-  [[ $with_review -eq 0 ]] || run_review_layer
+  if [[ $with_review -eq 1 ]]; then emit_usage >"$RESULTS_DIR/usage.out"; run_review_layer; fi
   summary_file="$RESULTS_DIR/summary.txt"
   report_path="$REPORT_DIR/$REPORT_DATE.md"
   python3 "$SCRIPT_DIR/skill_health_report.py" --results "$RESULTS_DIR" --report-dir "$REPORT_DIR" \
