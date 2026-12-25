@@ -152,6 +152,25 @@ class SnippetCheckTests(unittest.TestCase):
         errors = [error.split(" 沒有 ")[0] for error in checks.snippet_errors(self.repository)]
         self.assertEqual(errors, ["README.md:1:", "governance/guide.md:1:"])
 
+    def test_model_versions_in_rules(self) -> None:
+        # 都是真實寫過、後來停用的型號：2026-06-08 的 agent 定義檔、
+        # GEMINI.md 舊版 57 行、model-orchestration.md 2026-07-07 版 73 行
+        (self.package / "SKILL.md").write_text("model: claude-sonnet-4", encoding="utf-8")
+        (self.repository / "GEMINI.md").write_text(
+            "- `Gemini 3.5 Flash`（L/M/H）、`Claude Opus 4.6 (Thinking)`", encoding="utf-8")
+        (self.repository / "governance").mkdir()
+        (self.repository / "governance/guide.md").write_text(
+            "| 機械工 | `haiku` | `gpt-5.4-mini` |\n"
+            "| 工作馬 | `sonnet` | Sol | `gemini-helium-high` |\nClaude Code 2.1.292 起可用", encoding="utf-8")
+        # 歷史紀錄照寫當時的版本
+        for name in ("README.md", "governance/lessons.md", "governance/letter-to-future-sessions.md"):
+            (self.repository / name).write_text("當時用 gpt-5.5", encoding="utf-8")
+        errors = [error.split("」")[0] for error in checks.snippet_errors(self.repository)]
+        self.assertEqual(errors, [
+            "skills/life/demo/SKILL.md:1: 「sonnet-4", "GEMINI.md:1: 「Gemini 3.5", "GEMINI.md:1: 「Opus 4.6",
+            "governance/guide.md:1: 「gpt-5.4-mini",
+        ])
+
     def test_references_and_unclosed_block(self) -> None:
         errors = self.found('說明\n\n```sh\npython3 scale.py "$A"', "references/usage.md")
         self.assertEqual([error.split(" ")[0] for error in errors], ["4:", "4:"])

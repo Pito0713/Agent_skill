@@ -1,4 +1,5 @@
 """skill 文件裡的 shell 指令必須能單獨照抄執行（ADR-042），引用的 skill 檔案必須存在（ADR-044，也檢查 README 與 governance/）。
+規則不寫模型的版本號（ADR-048，也檢查入口檔與 governance/）。
 
 harness 每次呼叫 shell 都是新的程序：前一段設的變數不會留下，工作目錄會回到使用者的專案。
 由 validate-skill-index.py 呼叫，所以 pre-commit 與 skill-health 都會跑到。
@@ -57,6 +58,11 @@ SPLIT_FILE_LIST = re.compile(
 MARKDOWN_FILE = re.compile(r"(?<![\w./-])([a-z][\w-]*)\.md\b")
 # 版本紀錄寫的是當時的檔案，不改
 VERSION_ROW = re.compile(r"\|\s*v\d")
+MODEL_VERSION = re.compile(r"(?i)(?<![\w.])(?:gpt|gemini|claude|opus|sonnet|haiku|fable)[ -]\d[\w.-]*")
+# 每個 harness 一開場就載入的入口檔
+ENTRY_FILES = ("CLAUDE.md", "CLAUDE.global.md", "AGENTS.md", "GEMINI.md")
+# 記的是當時的事實，不是現在要照做的規則
+HISTORY_FILES = {"lessons.md", "letter-to-future-sessions.md"}
 
 Finding = tuple[int, str]  # （在指令中的位置, 說明）
 
@@ -232,6 +238,23 @@ def missing_skill_files(document: Path, repository: Path, skills: set[str]) -> I
                 )
 
 
+def model_versions(document: Path, repository: Path) -> Iterator[str]:
+    """模型換版後，寫死版本號的規則會叫人去用已經停用的模型。"""
+    for number, line in enumerate(document.read_text(encoding="utf-8").split("\n"), 1):
+        for name in dict.fromkeys(MODEL_VERSION.findall(line)):
+            yield (
+                f"{document.relative_to(repository).as_posix()}:{number}: 「{name}」寫了模型版本號，換版後會過期"
+                "（只寫家族名，選法見 governance/model-orchestration.md 第 5 節；版本與實測數據寫進 ADR）"
+            )
+
+
+def _rules(repository: Path) -> list[Path]:
+    """skill 以外，agent 會照著做的規則檔。"""
+    rules = [repository / name for name in ENTRY_FILES]
+    rules += sorted((repository / "governance").glob("*.md"))
+    return [rule for rule in rules if rule.is_file() and rule.name not in HISTORY_FILES]
+
+
 def _guides(repository: Path) -> list[Path]:
     """skill 以外會引用 skill 的說明文件。教訓只增不改，會引用當時的寫法，所以不查。"""
     guides = [repository / "README.md", *sorted((repository / "governance").glob("*.md"))]
@@ -249,4 +272,6 @@ def snippet_errors(repository: Path) -> list[str]:
         errors.extend(document_errors(document, repository))
     for document in documents + _guides(repository):
         errors.extend(missing_skill_files(document, repository, skills))
+    for document in documents + _rules(repository):
+        errors.extend(model_versions(document, repository))
     return errors
