@@ -28,14 +28,14 @@
 
 本制度倉庫被三個 harness 讀取：Claude Code、Codex、Antigravity（CLI 名 `agy`）。**委派參數沒有通用語法**：派工前先確認自己所在的 harness，只用下方對應欄的參數；表中沒有你的 harness → 以當前工具 schema 為準找等價能力，**禁止照抄其他 harness 的參數名**（會直接 Validation Error）。
 
-| 能力 | Claude Code<br>（2026-07-03 實測） | Codex<br>（2026-12-17 官方文件與本機工具） | Antigravity / agy<br>（2026-07-04 session 回報 + 2026-07-07 本機 CLI 實測） |
+| 能力 | Claude Code<br>（2026-12-25 官方文件） | Codex<br>（2026-12-25 官方文件） | Antigravity / agy<br>（2026-07-04 session 回報；模型兩列為 2026-12-25 本機 CLI 實測） |
 |------|------|------|------|
-| 唯讀搜尋型 subagent | `subagent_type: "Explore"`（廣度 quick / medium / very thorough） | 無專用型：spawn worker agent 並在 prompt 明確寫「只讀不寫」 | `TypeName: "research"`（參數名未經本端驗證） |
+| 唯讀搜尋型 subagent | `subagent_type: "Explore"`（廣度 quick / medium / very thorough） | 內建 `explorer`；它沒有自己的唯讀沙箱，prompt 仍要寫「只讀不寫」 | `TypeName: "research"`（參數名未經本端驗證） |
 | 全工具 subagent | `subagent_type: "general-purpose"` | 以當次工具提供的名額與執行環境為準，不預設固定數量 | `TypeName: "self"`（繼承當前配置；參數名未經本端驗證） |
 | 規劃型 subagent | `subagent_type: "Plan"` | 無專用型，用 worker + 唯讀指示 | 無對應，用 `self` + 明確唯讀指示 |
 | 改 code 的隔離 | `isolation: "worktree"`（一律加） | 先確認是否共用 workspace。共用時劃分互斥寫入範圍，重疊修改改為串行或分開 worktree | `Workspace: "branch"`（隔離）或 `"share"`（共享）（未驗證） |
-| 逐次指定 model | 可：`model: haiku / sonnet / opus / fable` | 預設繼承主模型與 effort。只有明確要求且工具允許才覆寫，依 schema 檢查 `fork_turns` 等限制 | CLI 啟動時 `agy --model` 可指定；**工具 payload 塞 `model` 欄位會 Validation Error** |
-| effort / thinking | 可：Agent tool 的 `effort` 參數（`low` / `medium` / `high` / `xhigh` / `max`）；依工具說明，只在使用者或制度文件明確要求時才設，否則沿用預設 | 依 `/model` 與客戶端支援設定 `model_reasoning_effort`，用途見 §5 | model 名稱自帶檔位（如 `Gemini 3.1 Pro (High)`），選 model 即選 thinking 檔 |
+| 逐次指定 model | 可：`model: haiku / sonnet / opus / fable`；不指定就沿用主對話的模型 | 預設繼承主模型與 effort。只有明確要求且工具允許才覆寫，依 schema 檢查 `fork_turns` 等限制 | CLI 啟動時 `agy --model` 可指定；**工具 payload 塞 `model` 欄位會 Validation Error** |
+| effort / thinking | 可：Agent tool 的 `effort` 參數（`low` / `medium` / `high` / `xhigh` / `max`）；依工具說明，只在使用者或制度文件明確要求時才設（何時提高見 §6），否則沿用預設 | 依 `/model` 與客戶端支援設定 `model_reasoning_effort`，用途見 §5 | 檔位寫在 model 名稱最後（如 `gemini-helium-high`），選 model 即選檔位 |
 
 **派發後的等待紀律（所有 harness 通用）**：背景委派派出後**不要輪詢**——不要空轉 loop、不要用無意義的工具呼叫「原地等」。Claude Code 背景 subagent 完成會自動通知（必要時用 Monitor / ScheduleWakeup 設長間隔 fallback）；Antigravity 派發後直接結束回合交還控制權，或用 `/schedule` 設 TimerCondition；Codex 平行子代理由主對話彙整。
 
@@ -66,31 +66,36 @@
 
 ---
 
-## 5. 模型選擇表（三 harness 各自的實際型號）
+## 5. 模型選擇表（三 harness 各自的級別）
 
-Codex 依 2026-12-17 [Models](https://learn.chatgpt.com/docs/models) 與 [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) 更新，實際可用選項以當次工具與帳戶為準。Claude 與 agy 沿用 2026-07-07 資料。
+2026-12-25 依官方文件與本機模型清單核對：Claude [選模指南](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model)、[Subagents](https://code.claude.com/docs/en/sub-agents)；Codex [Models](https://learn.chatgpt.com/docs/models)、[Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)；agy [Models](https://antigravity.google/docs/models)。數據與取捨見 ADR-048。
+
+**只寫家族名，不寫版本號**，換版時本表就不用改（寫了版本號，`bin/validate-skill-index.py` 會報錯）。Claude 的別名自動指向現行版本；Codex 與 agy 從當下的清單選該家族版本最新的一個（Codex 看 `/model`，agy 執行 `agy models`）。
 
 | 角色 | 用在 | Claude Code | Codex | Antigravity / agy |
 |------|------|------|------|------|
-| 機械工 | 格式轉換、批次套用已知 pattern、單檔小修、簡單查找 | `haiku` | `gpt-6-luna` | `Gemini 3.5 Flash`（L/M） |
-| 工作馬（預設） | 實作、debug、審查、研究、文件 | `sonnet` | `gpt-6.2-sol` | `Gemini 3.1 Pro (Low)` 或 `Claude Sonnet 4.6 (Thinking)` |
-| 複雜推理 | 跨模組設計、根因不明的 debug、模糊需求拆解 | `opus` | `gpt-6.3-astra`（`high` 或 `xhigh`） | `Gemini 3.1 Pro (High)` 或 `Claude Opus 4.6 (Thinking)` |
-| 最高階仲裁 | 制度設計、多方衝突裁決 | `fable`（額度稀缺，日常不用） | `gpt-6.3-astra`（`max`，需授權） | `Gemini 3.1 Pro (High)`（agy 池內已是頂） |
+| 機械工 | 做法明確、可重複：收集檔案清單、檢查連結、格式轉換、抽取分類、批次套用已知 pattern | `haiku` | Luna（effort 從 `high` 開始） | Helium 或 Hydrogen |
+| 工作馬（工單預設） | 範圍與驗收條件寫得清楚：實作、原因已知的 bug、調查、資料分析、文件 | `sonnet` | Sol | Helium 或 Hydrogen |
+| 複雜推理 | 跨模組設計、大型重構、根因不明的 debug、模糊需求拆解、獨立審查 | `opus` | Astra（`high` 或 `xhigh`） | Neon 或 Carbon（付費方案才有） |
+| 最高階仲裁 | 複雜推理級開到高 effort 仍做不到的工作 | `fable`（先問使用者） | Astra `max`（先問使用者） | 沒有，改派其他 harness |
 
-- Codex 的實際預設是使用者 `~/.codex/config.toml` 的模型與 effort（2026-12-17 為 `gpt-6.3-astra`、`high`，屬複雜推理級），子代理預設繼承，所以 Codex 委派的成本按複雜推理級估。要改用工作馬或機械工級須經使用者核准。其他 harness 未指定時用工作馬。
-- Codex 另有選用設定檔 `~/.codex/astra-large.config.toml`（`gpt-6.3-astra`，context 872K），供超長 context 任務使用；啟用方式以當版 Codex 文件為準，不預設使用。
-- Astra 快速初稿可用 `low`，一般推理可用 `medium`。需要並行或長時間迭代時可分別選用 Ultra 或 [Persistent](https://learn.chatgpt.com/docs/long-running-work)，不自動切換高用量模式。
-- agy 額度**按 model 分池**（Gemini / Claude 各自獨立）：Gemini 池耗盡時切 Claude 池是合法的橫向移動，不算升級。
-- agy 池另有 `GPT-OSS 120B`：僅當作異質第二意見來源，不當工作馬。
+- Claude Code 不指定 `model` 就沿用主對話的模型，所以機械工與工作馬級的工作要明寫，否則照主對話的單價計費。
+- 獨立審查放在複雜推理級：主對話能剔除 reviewer 的誤報，補不回它漏掉的問題（官方找缺陷的實測見 ADR-048）。
+- `fable` 依方案可能不含在訂閱額度內，另外扣點數；`claude -p` 這類非互動執行會直接扣，不會先問（[官方](https://code.claude.com/docs/en/model-config)）。
+- Codex 的實際預設是使用者 `~/.codex/config.toml` 的模型與 effort（2026-12-25 為 Astra、`high`，屬複雜推理級）。子代理預設繼承，官方也建議從與主模型相同的設定開始，所以 Codex 委派的成本按複雜推理級估。要改用工作馬或機械工級須經使用者核准。
+- Codex 要處理超長 context 時，在 `config.toml` 設 `model_context_window`（Astra 與 Sol 上限都是 872,000），不預設使用。
+- Astra 快速初稿可用 `low`，一般推理可用 `medium`。需要並行或長時間迭代時可分別選用 Ultra 或 [Persistent](https://learn.chatgpt.com/docs/long-running-work)，不自動切換高用量模式；官方說多數工作不需要 `max` 或 Ultra。
+- agy 能選的模型隨方案變動，2026-12-25 本機帳號只有 Helium 與 Hydrogen。額度用完就改派其他 harness。
 
 ---
 
 ## 6. 升降級路徑
 
+- 先分辨失敗的原因（[官方判準](https://claude.com/resources/articles/claude-model-and-effort-level-in-claude-code)）：資訊齊全、也認真做了仍然錯，升一級模型；漏讀檔、沒跑測試或半途停下，同一級把 effort 提高一檔重派；指令或 context 不清楚，先補清楚，不升級。機械工級不分原因，錯一次就改派工作馬（`judgment-rubrics.md` R1）。
 - 有新證據或可驗證的替代方案，先在授權範圍內換路。能力不足時，附失敗軌跡升至可用的下一級。
 - 沒有可行路徑、需要授權或產品決策時，先問使用者並繼續獨立部分。最高階額度由使用者決定。
 
-各級對應的實際型號查 §5 表格自己所在 harness 那一欄。
+各級對應的模型查 §5 表格自己所在 harness 那一欄。
 
 **失敗軌跡格式**（升級時必附，讓上層不用重新踩坑）：
 ```
@@ -129,11 +134,11 @@ Codex 依 2026-12-17 [Models](https://learn.chatgpt.com/docs/models) 與 [Subage
 |---------|------|------|
 | Claude Code | 主指揮、制度維護、跨檔複雜實作、需要細粒度委派的任務 | subagent 生態最全（型別 + 逐次指定 model + worktree 隔離）；制度正本的 symlink 分發在此維運 |
 | Codex | 跨模組除錯、可獨立平行的調查、長時間驗證 | 依 §2 確認隔離與名額，按 §5 選擇模型與模式 |
-| Antigravity / agy | 一般實作；模型池異質時的第二意見來源 | 模型池異質（Gemini + Claude + GPT-OSS），額度與另兩家分開計。**2026-08-17 起不再是 cli-delegate 的委派目標**（ADR-021），唯讀委派一律走 codex |
+| Antigravity / agy | 一般實作；第二意見來源 | 模型是 Gemini 家族，與另兩家不同；額度分開計。**2026-08-17 起不再是 cli-delegate 的委派目標**（ADR-021），唯讀委派一律走 codex |
 
 規則：
 - **同一件事不要兩個 harness 同時做**（衝突覆寫風險，見 lessons 2026-07-03）。動手前 `git status`，交接走 `~/.agent-sessions/<專案>/latest.md`。
-- 對抗式審查的 reviewer 盡量選**與 executor 不同的模型家族**（例：Claude 寫的 code 讓 agy 的 Gemini 審），盲點不重疊。
+- 對抗式審查的 reviewer 盡量選**與 executor 不同的模型家族**（例：Claude 寫的 code 讓 Codex 審），盲點不重疊。
 - 一個 harness 額度見底 → 把任務連同交辦包移到另一家，不硬撐。
 
 ---
@@ -142,4 +147,4 @@ Codex 依 2026-12-17 [Models](https://learn.chatgpt.com/docs/models) 與 [Subage
 
 - 拆解、驗證、多樣本評審補得了執行品質；**品味與模糊題補不了**（產品方向、命名美感、寫作風格）→ 升級模型、外部第二意見、或明說做不到，見 `judgment-rubrics.md`。
 - 外部 CLI 的 review 幻覺率不低（agy 與 codex 皆然，見 cli-delegate），發現一律逐條查證後才採信，查證流程見 `tech-lead-mode` Phase 4。
-- **未確認事項**（2026-07-07，查不到就標，不編造）：agy 的 `TypeName` / `Workspace` 參數名（來自 agy session 回報，本端無法驗證）；agy 付費 credit 換算比例；Claude「被導向 Opus 4.8 的請求是否消耗原方案額度」→ 到對應平台 usage 頁實測後回填本檔。
+- **未確認事項**（查不到就標，不編造）：agy 的 `TypeName` / `Workspace` 參數名（來自 agy session 回報，本端無法驗證）；agy 付費 credit 換算比例；Claude 的請求被安全機制改用其他模型時，訂閱方案怎麼扣額度（API 的算法[官方有寫](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing)）→ 到對應平台 usage 頁實測後回填本檔。

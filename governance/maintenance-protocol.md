@@ -76,7 +76,7 @@
 ## 5. 制度健康檢查（每次有人發現制度檔錯誤時順手做）
 
 - [ ] 三份索引檔路由表指向的檔案都存在（`ls` 驗證）
-- [ ] 制度檔提到的工具都還可用（agy？subagent 類型？型號還在 §5 表上？）
+- [ ] 制度檔提到的工具都還可用（agy？subagent 類型？`model-orchestration.md` §5 的模型家族還在各 harness 的清單上？）
 - [ ] `python3 bin/validate-skill-index.py` 通過（index / llms / package coverage 一致）
 - [ ] `bash bin/token-budget.sh --strict` 通過（無未核准超標、無失效 waiver；門檻見第 8 節）
 - [ ] `bash bin/scan-downstream.sh` 無異常（下游的連結、`# @` 假註解、hook 路徑、開場載入量）

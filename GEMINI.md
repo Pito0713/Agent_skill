@@ -54,8 +54,7 @@
 
 ## agy 專屬區塊（只適用本 harness）
 
-- **模型池**（2026-07-07 本機 `agy models` 實測）：`Gemini 3.5 Flash`（L/M/H）、`Gemini 3.1 Pro`（Low/High）、`Claude Sonnet 4.6 (Thinking)`、`Claude Opus 4.6 (Thinking)`、`GPT-OSS 120B`。啟動時 `agy --model` 指定；選擇與升降級查 `model-orchestration.md` §5/§6 的 agy 欄
-- **額度按 model 分池**（Gemini / Claude 各自獨立）：Gemini 池耗盡切 Claude 池是合法橫向移動，不算升級
+- **模型**：能選的隨方案變動，用 `agy models` 查，啟動時 `agy --model` 指定；選擇與升降級查 `model-orchestration.md` §5/§6 的 agy 欄
 - **委派參數未經本端驗證**（`TypeName` / `Workspace` 來自 session 回報）：委派前以當前工具 schema 為準；**禁止**照抄 Claude Code 的 `subagent_type` / `isolation` 參數名；**禁止**往工具 payload 塞 `model` 欄位（會 Validation Error）
 - **自動記憶（brain / conversations）是二進位、不可回寫正本**：session 內的重要結論不落到 `~/.agent-sessions/` 交接檔就等於丟失，使用者說「收工/交接」時務必寫回
 - shell 偵測類操作優先用原生唯讀工具（本 harness 對 shell 逐次核准，見 coding-workflow-core Phase 0）

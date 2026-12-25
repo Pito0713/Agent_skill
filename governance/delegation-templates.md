@@ -9,7 +9,7 @@
 
 ## T1. 搜尋 / 定位（找檔案、找定義、找引用）
 
-**工具**：唯讀搜尋型 subagent。Claude Code：`subagent_type: "Explore"`（model 不必指定）；Codex：worker + prompt 內明寫「只讀不寫」；agy：research 型（參數名未驗證，以 schema 為準）
+**工具**：唯讀搜尋型 subagent。Claude Code：`subagent_type: "Explore"` + `model: "haiku"`（要跨命名慣例或判讀邏輯時不指定 model）；Codex：`explorer` + prompt 內明寫「只讀不寫」；agy：research 型（參數名未驗證，以 schema 為準）
 
 ```
 在這個 repo 找出：<要找什麼，例：所有呼叫 processPayment 的位置>
@@ -28,7 +28,7 @@
 
 ## T2. 實作（新功能 / 修 bug 的執行）
 
-**工具**：全工具 subagent，選模與隔離見 §2、§5。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"` + `isolation: "worktree"`；Codex：預設繼承主模型，分開寫入範圍或 worktree，有重疊就串行；agy：self + 隔離 workspace（未驗證）
+**工具**：全工具 subagent，選模與隔離見 §2、§5。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"`（跨模組或根因不明用 `"opus"`）+ `isolation: "worktree"`；Codex：預設繼承主模型，分開寫入範圍或 worktree，有重疊就串行；agy：self + 隔離 workspace（未驗證）
 
 ```
 ## 目標
@@ -57,7 +57,7 @@
 
 ## T3. 重構（行為不變的結構調整）
 
-**工具**：同 T2；機械性 pattern 套用可降機械工（Claude `haiku` / Codex 依 §5、經使用者核准才調整 / agy `Gemini 3.5 Flash`）
+**工具**：同 T2；機械性 pattern 套用可降機械工（Claude `haiku` / Codex 依 §5、經使用者核准才調整 / agy 依 §5）
 
 ```
 ## 目標
@@ -84,7 +84,7 @@
 
 ## T4. 研究（理解 codebase / 技術方案調查）
 
-**工具**：全工具 subagent（唯讀任務），選模依 §5 各 harness 欄，Codex 預設繼承。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"`（升 `"opus"`）
+**工具**：全工具 subagent（唯讀任務），選模依 §5 各 harness 欄，Codex 預設繼承。Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"`（跨模組理解或方案比較用 `"opus"`）
 
 ```
 ## 問題
@@ -108,7 +108,7 @@
 ## T5. 審查（對抗式 review）
 
 **首選**：與 executor **不同模型家族**的 reviewer（盲點不重疊，見 model-orchestration §8）——Claude 寫的 code 用 codex 模式 C（照 `cli-delegate` 指令模板）；codex / agy 寫的可用 Claude subagent 審。
-**異質來源不可用時**：本 harness 冷啟動 subagent（Claude Code：`subagent_type: "general-purpose"` + `model: "sonnet"`），不給任何主對話的分析脈絡：
+**異質來源不可用時**：本 harness 冷啟動 subagent（Claude Code：`subagent_type: "general-purpose"` + `model: "opus"`），不給任何主對話的分析脈絡：
 
 ```
 你是獨立 code reviewer，沒看過其他人的意見，只根據以下原始碼回報問題。

@@ -21,7 +21,7 @@ from token_budget_spec import (  # noqa: E402
 DESC_THRESHOLD_BYTES = 400
 # 2026-08-10 使用者裁決：現值 25,432 bytes，保留約 18% 餘裕。
 FIXED_STARTUP_BUDGET_BYTES = 30000
-COUNT_TOKENS_MODEL = "claude-opus-5"
+COUNT_TOKENS_MODEL = "claude-opus-5-6"
 BASELINE_DIR = "plans/baselines"
 KNOWN_FLAGS = {"--json", "--save-baseline", "--compare", "--exact", "--help", "--strict"}
 DELTA_ROWS = [
